@@ -1,4 +1,4 @@
-"""FastAPI REST service exposing FraudGraph AI alerts, rings, SQL typologies, and dashboard."""
+"""FastAPI REST service exposing FraudGraph AI live scoring, alerts, rings, SQL typologies, and web console."""
 
 from __future__ import annotations
 
@@ -7,23 +7,34 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse
 
 from fraudgraph.config import load_config, resolve_repo_path
 from fraudgraph.database import connect, parse_named_queries
+from fraudgraph.scoring import TransactionScoreRequest, score_transaction_event
 
 app = FastAPI(
     title="FraudGraph AI API",
-    version="1.0.0",
-    description="Coordinated financial fraud detection service backed by SQLite, Graph Analytics, and GraphSAGE GNN.",
+    version="2.0.0",
+    description="Coordinated financial fraud detection service backed by SQLite, Graph Analytics, GraphSAGE-3x GNN, and live scoring.",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
 )
 
 
-def _paths() -> dict[str, Path]:
+def _paths() -> dict[str, Any]:
     cfg = load_config()
     return {
         "db": resolve_repo_path(cfg["data"]["db_path"]),
         "reports": resolve_repo_path(cfg["outputs"]["reports_dir"]),
+        "site": resolve_repo_path(cfg["outputs"].get("site_dir", "site")),
         "reporting_threshold": float(cfg["data"]["reporting_threshold"]),
         "struct_low": float(cfg["data"]["structuring_low"]),
         "struct_high": float(cfg["data"]["structuring_high"]),
@@ -31,10 +42,30 @@ def _paths() -> dict[str, Path]:
     }
 
 
+@app.get("/", response_class=HTMLResponse)
+def root() -> FileResponse:
+    p = _paths()
+    for candidate in (p["reports"] / "dashboard.html", p["site"] / "index.html"):
+        if candidate.exists():
+            return FileResponse(candidate, media_type="text/html")
+    raise HTTPException(status_code=404, detail="Web console not generated yet. Run `python -m fraudgraph run`.")
+
+
 @app.get("/health")
 def health() -> dict[str, Any]:
     p = _paths()
-    return {"status": "ok", "database_ready": p["db"].exists(), "reports_ready": (p["reports"] / "metrics.json").exists()}
+    return {
+        "status": "ok",
+        "version": "2.0.0",
+        "database_ready": p["db"].exists(),
+        "reports_ready": (p["reports"] / "metrics.json").exists(),
+    }
+
+
+@app.post("/api/v1/score")
+def score_event(payload: TransactionScoreRequest) -> dict[str, Any]:
+    """Score a single candidate transaction event in real time."""
+    return score_transaction_event(payload)
 
 
 @app.get("/api/v1/summary")
@@ -50,6 +81,7 @@ def get_summary() -> dict[str, Any]:
 def get_alerts(
     tier: str | None = Query(default=None, description="Filter by CRITICAL, HIGH, MEDIUM, or LOW"),
     ring_id: str | None = Query(default=None, description="Filter by detected_ring_id"),
+    search: str | None = Query(default=None, description="Substring match on account_id"),
     limit: int = Query(default=50, ge=1, le=500),
 ) -> list[dict[str, Any]]:
     p = _paths()
@@ -65,6 +97,9 @@ def get_alerts(
         if ring_id:
             clauses.append("detected_ring_id = ?")
             params.append(ring_id)
+        if search:
+            clauses.append("account_id LIKE ?")
+            params.append(f"%{search.strip()}%")
         where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
         sql = f"SELECT * FROM v_alert_queue {where} ORDER BY risk_score DESC LIMIT ?"
         params.append(limit)
@@ -124,6 +159,12 @@ def get_account_detail(account_id: str) -> dict[str, Any]:
         conn.close()
 
 
+@app.get("/api/v1/sql-queries")
+def list_sql_queries() -> dict[str, str]:
+    """Return catalog of named analytical SQL queries."""
+    return parse_named_queries()
+
+
 @app.get("/api/v1/typologies/{name}")
 def get_typology_query(name: str, limit: int = Query(default=25, ge=1, le=200)) -> dict[str, Any]:
     p = _paths()
@@ -145,6 +186,15 @@ def get_typology_query(name: str, limit: int = Query(default=25, ge=1, le=200)) 
         return {"typology": name, "count": len(rows), "rows": [dict(r) for r in rows]}
     finally:
         conn.close()
+
+
+@app.get("/api/v1/export/alerts.csv")
+def export_alerts_csv() -> FileResponse:
+    p = _paths()
+    csv_path = p["reports"] / "alerts.csv"
+    if not csv_path.exists():
+        raise HTTPException(status_code=404, detail="alerts.csv not found.")
+    return FileResponse(csv_path, media_type="text/csv", filename="fraudgraph_alerts.csv")
 
 
 @app.get("/dashboard", response_class=HTMLResponse)

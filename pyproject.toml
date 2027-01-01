@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fraudgraph-ai"
-version = "1.0.0"
+version = "2.0.0"
 description = "Coordinated financial fraud detection combining SQL transaction pattern analytics, graph algorithms, spectral embeddings, and a pure-NumPy/SciPy GraphSAGE GNN."
 readme = "README.md"
 license = { file = "LICENSE" }

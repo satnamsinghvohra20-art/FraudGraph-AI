@@ -18,6 +18,7 @@ if str(SRC) not in sys.path:
 from fraudgraph import api
 from fraudgraph.config import load_config
 from fraudgraph.pipeline import run_pipeline
+from fraudgraph.scoring import TransactionScoreRequest, score_transaction_event
 
 
 class TestPipelineAndAPI(unittest.TestCase):
@@ -35,7 +36,9 @@ class TestPipelineAndAPI(unittest.TestCase):
             "bust_out_syndicate": 2,
         }
         cfg["models"]["graphsage"]["epochs"] = 50
+        cfg["models"]["graphsage"]["n_models"] = 2
         cfg["models"]["isolation_forest"]["n_estimators"] = 80
+        cfg["outputs"]["bootstrap_samples"] = 40
 
         prev_cwd = os.getcwd()
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -61,7 +64,10 @@ class TestPipelineAndAPI(unittest.TestCase):
                     "reports/alerts.csv",
                     "reports/sar_packets.json",
                     "reports/sar_summary.md",
+                    "reports/sql_workbench.json",
                     "reports/dashboard.html",
+                    "site/index.html",
+                    "site/.nojekyll",
                     "docs/images/fraud_network_overview.png",
                     "docs/images/model_comparison.png",
                     "docs/images/typology_breakdown.png",
@@ -70,11 +76,15 @@ class TestPipelineAndAPI(unittest.TestCase):
                 ):
                     self.assertTrue((Path(tmpdir) / rel).exists(), f"Missing output: {rel}")
 
+                # Confirm bootstrap CIs and ablation stages exist
+                self.assertIn("pr_auc_ci95", hybrid)
+                self.assertGreaterEqual(len(metrics["ablation_study"]), 4)
+
                 # Verify FastAPI endpoint handlers directly (no httpx dependency needed)
                 health = api.health()
                 self.assertEqual(health["status"], "ok")
                 self.assertTrue(health["database_ready"])
-                alerts = api.get_alerts(tier=None, ring_id=None, limit=10)
+                alerts = api.get_alerts(tier=None, ring_id=None, search=None, limit=10)
                 self.assertEqual(len(alerts), 10)
                 detail = api.get_account_detail(alerts[0]["account_id"])
                 self.assertIn("recent_transactions", detail)
@@ -82,6 +92,34 @@ class TestPipelineAndAPI(unittest.TestCase):
                 self.assertGreater(len(rings), 0)
                 typ = api.get_typology_query("smurfing_structuring", limit=10)
                 self.assertEqual(typ["typology"], "smurfing_structuring")
+                sql_cat = api.list_sql_queries()
+                self.assertIn("circular_layering_cycles", sql_cat)
+
+                # Verify real-time scoring endpoint separates normal vs coordinated fraud
+                normal_res = api.score_event(
+                    TransactionScoreRequest(amount=65.0, tx_type="card", hour_of_day=14)
+                )
+                fraud_res = api.score_event(
+                    TransactionScoreRequest(
+                        amount=9350.0,
+                        tx_type="cashout",
+                        hour_of_day=2,
+                        is_international=True,
+                        structuring_24h_count=4,
+                        device_is_emulator=True,
+                        device_shared_accounts=5,
+                        in_directed_cycle=True,
+                        pass_through_ratio=0.95,
+                        dormancy_days_before_tx=16.0,
+                        credit_utilization_24h=0.92,
+                        neighbor_avg_risk=0.80,
+                        unique_in_senders_24h=6,
+                    )
+                )
+                self.assertEqual(normal_res["risk_tier"], "LOW")
+                self.assertEqual(fraud_res["risk_tier"], "CRITICAL")
+                self.assertGreater(fraud_res["risk_score"], normal_res["risk_score"] + 50.0)
+                self.assertIn("CIRCULAR_CYCLE_DETECTED", fraud_res["reason_codes"])
             finally:
                 os.chdir(prev_cwd)
 

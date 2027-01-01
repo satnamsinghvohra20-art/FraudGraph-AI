@@ -1,0 +1,629 @@
+[
+  {
+    "name": "circular_layering_cycles",
+    "sql": "-- Recursive CTE detecting 3- to 5-hop directed cycles returning to the origin account\n-- within a 72-hour rolling transfer chain (classic AML round-tripping / layering).\nWITH edges AS (\n    SELECT\n        src_account_id AS src,\n        dst_account_id AS dst,\n        amount,\n        julianday(timestamp) AS jd_ts,\n        tx_id\n    FROM transactions\n    WHERE dst_account_id IS NOT NULL\n      AND src_account_id <> dst_account_id\n      AND day_index < :max_day\n      AND amount >= 1000.0\n),\ncycle_walk(origin, curr, depth, path, start_jd, last_jd, min_amt, max_amt, total_amt) AS (\n    SELECT\n        src,\n        dst,\n        1,\n        '|' || src || '|' || dst || '|',\n        jd_ts,\n        jd_ts,\n        amount,\n        amount,\n        amount\n    FROM edges\n    UNION ALL\n    SELECT\n        cw.origin,\n        e.dst,\n        cw.depth + 1,\n        cw.path || e.dst || '|',\n        cw.start_jd,\n        e.jd_ts,\n        MIN(cw.min_amt, e.amount),\n        MAX(cw.max_amt, e.amount),\n        cw.total_amt + e.amount\n    FROM cycle_walk cw\n    JOIN edges e\n      ON e.src = cw.curr\n     AND e.jd_ts >= cw.last_jd\n     AND (e.jd_ts - cw.start_jd) <= 3.0\n    WHERE cw.curr <> cw.origin\n      AND cw.depth < 5\n      AND (\n          e.dst = cw.origin\n          OR INSTR(cw.path, '|' || e.dst || '|') = 0\n      )\n      AND (e.amount BETWEEN cw.min_amt * 0.72 AND cw.max_amt * 1.15)\n)\nSELECT\n    origin AS anchor_account_id,\n    depth AS cycle_hops,\n    path AS cycle_path,\n    ROUND((last_jd - start_jd) * 24.0, 2) AS duration_hours,\n    ROUND(total_amt, 2) AS total_cycle_volume,\n    ROUND(min_amt / NULLIF(max_amt, 0), 3) AS amount_retention_ratio\nFROM cycle_walk\nWHERE curr = origin\n  AND depth >= 3\nORDER BY total_amt DESC\nLIMIT 200;",
+    "total_rows": 19,
+    "rows": [
+      {
+        "anchor_account_id": "ACC_01354",
+        "cycle_hops": 5,
+        "cycle_path": "|ACC_01354|ACC_00035|ACC_01046|ACC_00063|ACC_00087|ACC_01354|",
+        "duration_hours": 8.54,
+        "total_cycle_volume": 37925.16,
+        "amount_retention_ratio": 0.903
+      },
+      {
+        "anchor_account_id": "ACC_00301",
+        "cycle_hops": 4,
+        "cycle_path": "|ACC_00301|ACC_01268|ACC_00426|ACC_01475|ACC_00301|",
+        "duration_hours": 5.33,
+        "total_cycle_volume": 33633.63,
+        "amount_retention_ratio": 0.932
+      },
+      {
+        "anchor_account_id": "ACC_00301",
+        "cycle_hops": 4,
+        "cycle_path": "|ACC_00301|ACC_01268|ACC_00426|ACC_01475|ACC_00301|",
+        "duration_hours": 5.33,
+        "total_cycle_volume": 33536.39,
+        "amount_retention_ratio": 0.932
+      },
+      {
+        "anchor_account_id": "ACC_00301",
+        "cycle_hops": 4,
+        "cycle_path": "|ACC_00301|ACC_01268|ACC_00426|ACC_01475|ACC_00301|",
+        "duration_hours": 6.38,
+        "total_cycle_volume": 33511.13,
+        "amount_retention_ratio": 0.918
+      },
+      {
+        "anchor_account_id": "ACC_00301",
+        "cycle_hops": 4,
+        "cycle_path": "|ACC_00301|ACC_01268|ACC_00426|ACC_01475|ACC_00301|",
+        "duration_hours": 5.33,
+        "total_cycle_volume": 33509.73,
+        "amount_retention_ratio": 0.932
+      },
+      {
+        "anchor_account_id": "ACC_00301",
+        "cycle_hops": 4,
+        "cycle_path": "|ACC_00301|ACC_01268|ACC_00426|ACC_01475|ACC_00301|",
+        "duration_hours": 6.89,
+        "total_cycle_volume": 33488.3,
+        "amount_retention_ratio": 0.948
+      },
+      {
+        "anchor_account_id": "ACC_00301",
+        "cycle_hops": 4,
+        "cycle_path": "|ACC_00301|ACC_01268|ACC_00426|ACC_01475|ACC_00301|",
+        "duration_hours": 6.38,
+        "total_cycle_volume": 33413.89,
+        "amount_retention_ratio": 0.918
+      },
+      {
+        "anchor_account_id": "ACC_00301",
+        "cycle_hops": 4,
+        "cycle_path": "|ACC_00301|ACC_01268|ACC_00426|ACC_01475|ACC_00301|",
+        "duration_hours": 6.89,
+        "total_cycle_volume": 33391.06,
+        "amount_retention_ratio": 0.948
+      },
+      {
+        "anchor_account_id": "ACC_00301",
+        "cycle_hops": 4,
+        "cycle_path": "|ACC_00301|ACC_01268|ACC_00426|ACC_01475|ACC_00301|",
+        "duration_hours": 6.38,
+        "total_cycle_volume": 33387.23,
+        "amount_retention_ratio": 0.918
+      },
+      {
+        "anchor_account_id": "ACC_00301",
+        "cycle_hops": 4,
+        "cycle_path": "|ACC_00301|ACC_01268|ACC_00426|ACC_01475|ACC_00301|",
+        "duration_hours": 7.95,
+        "total_cycle_volume": 33365.8,
+        "amount_retention_ratio": 0.933
+      },
+      {
+        "anchor_account_id": "ACC_00301",
+        "cycle_hops": 4,
+        "cycle_path": "|ACC_00301|ACC_01268|ACC_00426|ACC_01475|ACC_00301|",
+        "duration_hours": 6.89,
+        "total_cycle_volume": 33364.4,
+        "amount_retention_ratio": 0.948
+      },
+      {
+        "anchor_account_id": "ACC_00301",
+        "cycle_hops": 4,
+        "cycle_path": "|ACC_00301|ACC_01268|ACC_00426|ACC_01475|ACC_00301|",
+        "duration_hours": 7.95,
+        "total_cycle_volume": 33268.56,
+        "amount_retention_ratio": 0.933
+      },
+      {
+        "anchor_account_id": "ACC_00301",
+        "cycle_hops": 4,
+        "cycle_path": "|ACC_00301|ACC_01268|ACC_00426|ACC_01475|ACC_00301|",
+        "duration_hours": 7.95,
+        "total_cycle_volume": 33241.9,
+        "amount_retention_ratio": 0.933
+      },
+      {
+        "anchor_account_id": "ACC_01354",
+        "cycle_hops": 5,
+        "cycle_path": "|ACC_01354|ACC_00035|ACC_01046|ACC_00063|ACC_00087|ACC_01354|",
+        "duration_hours": 9.9,
+        "total_cycle_volume": 25080.15,
+        "amount_retention_ratio": 0.911
+      },
+      {
+        "anchor_account_id": "ACC_01174",
+        "cycle_hops": 4,
+        "cycle_path": "|ACC_01174|ACC_00519|ACC_00366|ACC_00557|ACC_01174|",
+        "duration_hours": 4.75,
+        "total_cycle_volume": 24462.83,
+        "amount_retention_ratio": 0.939
+      }
+    ]
+  },
+  {
+    "name": "smurfing_structuring",
+    "sql": "-- Detects accounts receiving or sending multiple structured sub-threshold transfers\n-- whose cumulative sum crosses the reporting limit (e.g., $10,000) inside 48 hours.\nWITH sub_threshold AS (\n    SELECT\n        src_account_id,\n        dst_account_id,\n        amount,\n        timestamp,\n        julianday(timestamp) AS jd_ts\n    FROM transactions\n    WHERE dst_account_id IS NOT NULL\n      AND day_index < :max_day\n      AND amount BETWEEN :struct_low AND :struct_high\n),\nwindowed AS (\n    SELECT\n        dst_account_id AS account_id,\n        src_account_id,\n        amount,\n        COUNT(*) OVER (\n            PARTITION BY dst_account_id\n            ORDER BY jd_ts\n            RANGE BETWEEN 2.0 PRECEDING AND CURRENT ROW\n        ) AS tx_in_48h,\n        SUM(amount) OVER (\n            PARTITION BY dst_account_id\n            ORDER BY jd_ts\n            RANGE BETWEEN 2.0 PRECEDING AND CURRENT ROW\n        ) AS amt_in_48h\n    FROM sub_threshold\n)\nSELECT\n    account_id,\n    COUNT(*) AS structured_in_tx_count,\n    COUNT(DISTINCT src_account_id) AS unique_structuring_senders,\n    MAX(tx_in_48h) AS peak_48h_tx_count,\n    ROUND(MAX(amt_in_48h), 2) AS peak_48h_structured_volume\nFROM windowed\nGROUP BY account_id\nHAVING peak_48h_tx_count >= 3\n   AND peak_48h_structured_volume >= :reporting_threshold * 1.5\nORDER BY peak_48h_structured_volume DESC;",
+    "total_rows": 8,
+    "rows": [
+      {
+        "account_id": "ACC_01378",
+        "structured_in_tx_count": 17,
+        "unique_structuring_senders": 6,
+        "peak_48h_tx_count": 17,
+        "peak_48h_structured_volume": 152177.24
+      },
+      {
+        "account_id": "ACC_00517",
+        "structured_in_tx_count": 17,
+        "unique_structuring_senders": 6,
+        "peak_48h_tx_count": 17,
+        "peak_48h_structured_volume": 147749.12
+      },
+      {
+        "account_id": "ACC_01029",
+        "structured_in_tx_count": 10,
+        "unique_structuring_senders": 5,
+        "peak_48h_tx_count": 10,
+        "peak_48h_structured_volume": 88503.43
+      },
+      {
+        "account_id": "ACC_00267",
+        "structured_in_tx_count": 10,
+        "unique_structuring_senders": 5,
+        "peak_48h_tx_count": 10,
+        "peak_48h_structured_volume": 86212.64
+      },
+      {
+        "account_id": "ACC_01349",
+        "structured_in_tx_count": 8,
+        "unique_structuring_senders": 6,
+        "peak_48h_tx_count": 7,
+        "peak_48h_structured_volume": 57588.1
+      },
+      {
+        "account_id": "ACC_00476",
+        "structured_in_tx_count": 6,
+        "unique_structuring_senders": 4,
+        "peak_48h_tx_count": 6,
+        "peak_48h_structured_volume": 49504.49
+      },
+      {
+        "account_id": "ACC_00118",
+        "structured_in_tx_count": 4,
+        "unique_structuring_senders": 3,
+        "peak_48h_tx_count": 4,
+        "peak_48h_structured_volume": 36649.39
+      },
+      {
+        "account_id": "ACC_01237",
+        "structured_in_tx_count": 4,
+        "unique_structuring_senders": 2,
+        "peak_48h_tx_count": 3,
+        "peak_48h_structured_volume": 23693.0
+      }
+    ]
+  },
+  {
+    "name": "mule_funnel_hubs",
+    "sql": "-- Identifies fan-in / fan-out mule aggregation hubs with rapid pass-through behavior.\nWITH inflow AS (\n    SELECT\n        dst_account_id AS account_id,\n        COUNT(*) AS in_tx_count,\n        COUNT(DISTINCT src_account_id) AS fan_in_senders,\n        SUM(amount) AS total_inflow,\n        SUM(CASE WHEN amount BETWEEN :struct_low AND :struct_high THEN 1 ELSE 0 END) AS struct_in_count\n    FROM transactions\n    WHERE dst_account_id IS NOT NULL\n      AND day_index < :max_day\n    GROUP BY dst_account_id\n),\noutflow AS (\n    SELECT\n        src_account_id AS account_id,\n        COUNT(*) AS out_tx_count,\n        COUNT(DISTINCT dst_account_id) AS fan_out_receivers,\n        SUM(amount) AS total_outflow,\n        SUM(CASE WHEN tx_type IN ('cashout', 'wire') THEN 1 ELSE 0 END) AS high_risk_exit_tx\n    FROM transactions\n    WHERE dst_account_id IS NOT NULL\n      AND day_index < :max_day\n    GROUP BY src_account_id\n)\nSELECT\n    i.account_id,\n    i.fan_in_senders,\n    o.fan_out_receivers,\n    i.struct_in_count,\n    o.high_risk_exit_tx,\n    ROUND(i.total_inflow, 2) AS total_inflow,\n    ROUND(o.total_outflow, 2) AS total_outflow,\n    ROUND(o.total_outflow / NULLIF(i.total_inflow, 0), 3) AS pass_through_ratio\nFROM inflow i\nJOIN outflow o ON o.account_id = i.account_id\nWHERE i.fan_in_senders >= 4\n  AND o.fan_out_receivers >= 2\n  AND (o.total_outflow / NULLIF(i.total_inflow, 0)) BETWEEN 0.72 AND 1.18\n  AND i.total_inflow >= 25000.0\nORDER BY i.total_inflow DESC;",
+    "total_rows": 11,
+    "rows": [
+      {
+        "account_id": "ACC_00517",
+        "fan_in_senders": 8,
+        "fan_out_receivers": 3,
+        "struct_in_count": 17,
+        "high_risk_exit_tx": 2,
+        "total_inflow": 175195.07,
+        "total_outflow": 139566.53,
+        "pass_through_ratio": 0.797
+      },
+      {
+        "account_id": "ACC_01378",
+        "fan_in_senders": 6,
+        "fan_out_receivers": 3,
+        "struct_in_count": 17,
+        "high_risk_exit_tx": 2,
+        "total_inflow": 152177.24,
+        "total_outflow": 149810.77,
+        "pass_through_ratio": 0.984
+      },
+      {
+        "account_id": "ACC_01029",
+        "fan_in_senders": 9,
+        "fan_out_receivers": 3,
+        "struct_in_count": 10,
+        "high_risk_exit_tx": 2,
+        "total_inflow": 93557.86,
+        "total_outflow": 82374.97,
+        "pass_through_ratio": 0.88
+      },
+      {
+        "account_id": "ACC_00267",
+        "fan_in_senders": 6,
+        "fan_out_receivers": 4,
+        "struct_in_count": 10,
+        "high_risk_exit_tx": 2,
+        "total_inflow": 86566.89,
+        "total_outflow": 85245.79,
+        "pass_through_ratio": 0.985
+      },
+      {
+        "account_id": "ACC_01192",
+        "fan_in_senders": 7,
+        "fan_out_receivers": 4,
+        "struct_in_count": 0,
+        "high_risk_exit_tx": 3,
+        "total_inflow": 57953.72,
+        "total_outflow": 49876.65,
+        "pass_through_ratio": 0.861
+      },
+      {
+        "account_id": "ACC_00320",
+        "fan_in_senders": 4,
+        "fan_out_receivers": 5,
+        "struct_in_count": 0,
+        "high_risk_exit_tx": 3,
+        "total_inflow": 35070.74,
+        "total_outflow": 36037.67,
+        "pass_through_ratio": 1.028
+      },
+      {
+        "account_id": "ACC_00251",
+        "fan_in_senders": 4,
+        "fan_out_receivers": 7,
+        "struct_in_count": 0,
+        "high_risk_exit_tx": 3,
+        "total_inflow": 30503.81,
+        "total_outflow": 33202.2,
+        "pass_through_ratio": 1.088
+      },
+      {
+        "account_id": "ACC_00836",
+        "fan_in_senders": 5,
+        "fan_out_receivers": 2,
+        "struct_in_count": 0,
+        "high_risk_exit_tx": 3,
+        "total_inflow": 30267.38,
+        "total_outflow": 30035.96,
+        "pass_through_ratio": 0.992
+      },
+      {
+        "account_id": "ACC_01255",
+        "fan_in_senders": 8,
+        "fan_out_receivers": 6,
+        "struct_in_count": 0,
+        "high_risk_exit_tx": 6,
+        "total_inflow": 29800.83,
+        "total_outflow": 31508.22,
+        "pass_through_ratio": 1.057
+      },
+      {
+        "account_id": "ACC_01278",
+        "fan_in_senders": 7,
+        "fan_out_receivers": 3,
+        "struct_in_count": 0,
+        "high_risk_exit_tx": 4,
+        "total_inflow": 29640.1,
+        "total_outflow": 29206.86,
+        "pass_through_ratio": 0.985
+      },
+      {
+        "account_id": "ACC_00172",
+        "fan_in_senders": 4,
+        "fan_out_receivers": 2,
+        "struct_in_count": 0,
+        "high_risk_exit_tx": 0,
+        "total_inflow": 25459.61,
+        "total_outflow": 25273.27,
+        "pass_through_ratio": 0.993
+      }
+    ]
+  },
+  {
+    "name": "shared_device_rings",
+    "sql": "-- SQL self-join graph projection exposing account clusters sharing emulator/high-risk devices.\nWITH active_links AS (\n    SELECT l.account_id, l.device_id, d.ip_prefix, d.is_emulator, d.country\n    FROM account_device_links l\n    JOIN devices d ON d.device_id = l.device_id\n    WHERE l.first_seen_ts <= :cutoff_ts\n)\nSELECT\n    al.device_id,\n    al.ip_prefix,\n    al.country,\n    al.is_emulator,\n    COUNT(DISTINCT al.account_id) AS linked_accounts,\n    GROUP_CONCAT(DISTINCT al.account_id) AS account_ids_csv\nFROM active_links al\nGROUP BY al.device_id, al.ip_prefix, al.country, al.is_emulator\nHAVING COUNT(DISTINCT al.account_id) >= 3\nORDER BY al.is_emulator DESC, linked_accounts DESC;",
+    "total_rows": 275,
+    "rows": [
+      {
+        "device_id": "DEV_S1156",
+        "ip_prefix": "185.220.102",
+        "country": "AE",
+        "is_emulator": 1,
+        "linked_accounts": 7,
+        "account_ids_csv": "ACC_00055,ACC_00380,ACC_00507,ACC_00722,ACC_01135,ACC_01276,ACC_01369"
+      },
+      {
+        "device_id": "DEV_S1157",
+        "ip_prefix": "185.220.47",
+        "country": "BR",
+        "is_emulator": 1,
+        "linked_accounts": 7,
+        "account_ids_csv": "ACC_00055,ACC_00380,ACC_00507,ACC_00722,ACC_01135,ACC_01276,ACC_01369"
+      },
+      {
+        "device_id": "DEV_B1161",
+        "ip_prefix": "194.26.102",
+        "country": "BR",
+        "is_emulator": 1,
+        "linked_accounts": 6,
+        "account_ids_csv": "ACC_00196,ACC_00421,ACC_00703,ACC_00759,ACC_00826,ACC_01202"
+      },
+      {
+        "device_id": "DEV_S1150",
+        "ip_prefix": "185.220.52",
+        "country": "MX",
+        "is_emulator": 1,
+        "linked_accounts": 6,
+        "account_ids_csv": "ACC_00242,ACC_00271,ACC_00479,ACC_00601,ACC_00918,ACC_00953"
+      },
+      {
+        "device_id": "DEV_S1151",
+        "ip_prefix": "185.220.178",
+        "country": "AE",
+        "is_emulator": 1,
+        "linked_accounts": 6,
+        "account_ids_csv": "ACC_00242,ACC_00271,ACC_00479,ACC_00601,ACC_00918,ACC_00953"
+      },
+      {
+        "device_id": "DEV_00036",
+        "ip_prefix": "130.90.2",
+        "country": "US",
+        "is_emulator": 1,
+        "linked_accounts": 5,
+        "account_ids_csv": "ACC_01236,ACC_01184,ACC_00284,ACC_00751,ACC_00277"
+      },
+      {
+        "device_id": "DEV_00263",
+        "ip_prefix": "138.133.147",
+        "country": "GB",
+        "is_emulator": 1,
+        "linked_accounts": 5,
+        "account_ids_csv": "ACC_00546,ACC_00405,ACC_00938,ACC_01593,ACC_01310"
+      },
+      {
+        "device_id": "DEV_B1158",
+        "ip_prefix": "194.26.93",
+        "country": "AE",
+        "is_emulator": 1,
+        "linked_accounts": 5,
+        "account_ids_csv": "ACC_00776,ACC_00861,ACC_01319,ACC_01325,ACC_01440"
+      },
+      {
+        "device_id": "DEV_B1160",
+        "ip_prefix": "194.26.186",
+        "country": "MX",
+        "is_emulator": 1,
+        "linked_accounts": 5,
+        "account_ids_csv": "ACC_00439,ACC_00657,ACC_00750,ACC_00873,ACC_01021"
+      },
+      {
+        "device_id": "DEV_S1152",
+        "ip_prefix": "185.220.20",
+        "country": "AE",
+        "is_emulator": 1,
+        "linked_accounts": 5,
+        "account_ids_csv": "ACC_00217,ACC_00377,ACC_00593,ACC_00769,ACC_01213"
+      },
+      {
+        "device_id": "DEV_S1153",
+        "ip_prefix": "185.220.188",
+        "country": "AE",
+        "is_emulator": 1,
+        "linked_accounts": 5,
+        "account_ids_csv": "ACC_00217,ACC_00377,ACC_00593,ACC_00769,ACC_01213"
+      },
+      {
+        "device_id": "DEV_S1154",
+        "ip_prefix": "185.220.178",
+        "country": "MX",
+        "is_emulator": 1,
+        "linked_accounts": 5,
+        "account_ids_csv": "ACC_00134,ACC_00261,ACC_00718,ACC_01254,ACC_01596"
+      },
+      {
+        "device_id": "DEV_S1155",
+        "ip_prefix": "185.220.155",
+        "country": "AE",
+        "is_emulator": 1,
+        "linked_accounts": 5,
+        "account_ids_csv": "ACC_00134,ACC_00261,ACC_00718,ACC_01254,ACC_01596"
+      },
+      {
+        "device_id": "DEV_B1159",
+        "ip_prefix": "194.26.101",
+        "country": "BR",
+        "is_emulator": 1,
+        "linked_accounts": 4,
+        "account_ids_csv": "ACC_00057,ACC_00419,ACC_00869,ACC_00990"
+      },
+      {
+        "device_id": "DEV_00056",
+        "ip_prefix": "185.196.133",
+        "country": "SG",
+        "is_emulator": 1,
+        "linked_accounts": 3,
+        "account_ids_csv": "ACC_00406,ACC_00906,ACC_00561"
+      }
+    ]
+  },
+  {
+    "name": "collusive_merchants",
+    "sql": "-- Detects merchants exhibiting abnormally high refund-to-card cycling across a narrow buyer ring.\nSELECT\n    t.merchant_id,\n    m.category,\n    m.is_high_risk_mcc,\n    COUNT(DISTINCT t.src_account_id) AS unique_buyers,\n    SUM(CASE WHEN t.tx_type = 'card' THEN 1 ELSE 0 END) AS card_tx_count,\n    SUM(CASE WHEN t.tx_type = 'refund' THEN 1 ELSE 0 END) AS refund_tx_count,\n    ROUND(SUM(CASE WHEN t.tx_type = 'card' THEN t.amount ELSE 0.0 END), 2) AS gross_card_volume,\n    ROUND(SUM(CASE WHEN t.tx_type = 'refund' THEN t.amount ELSE 0.0 END), 2) AS gross_refund_volume,\n    ROUND(\n        1.0 * SUM(CASE WHEN t.tx_type = 'refund' THEN 1 ELSE 0 END)\n        / NULLIF(SUM(CASE WHEN t.tx_type = 'card' THEN 1 ELSE 0 END), 0),\n        3\n    ) AS refund_rate\nFROM transactions t\nJOIN merchants m ON m.merchant_id = t.merchant_id\nWHERE t.day_index < :max_day\n  AND t.tx_type IN ('card', 'refund')\nGROUP BY t.merchant_id, m.category, m.is_high_risk_mcc\nHAVING refund_tx_count >= 4\n   AND refund_rate >= 0.40\nORDER BY gross_refund_volume DESC;",
+    "total_rows": 4,
+    "rows": [
+      {
+        "merchant_id": "MCH_0105",
+        "category": "crypto_exchange",
+        "is_high_risk_mcc": 1,
+        "unique_buyers": 6,
+        "card_tx_count": 21,
+        "refund_tx_count": 17,
+        "gross_card_volume": 48495.63,
+        "gross_refund_volume": 39358.75,
+        "refund_rate": 0.81
+      },
+      {
+        "merchant_id": "MCH_0174",
+        "category": "utilities",
+        "is_high_risk_mcc": 1,
+        "unique_buyers": 5,
+        "card_tx_count": 18,
+        "refund_tx_count": 16,
+        "gross_card_volume": 40905.75,
+        "gross_refund_volume": 35123.35,
+        "refund_rate": 0.889
+      },
+      {
+        "merchant_id": "MCH_0024",
+        "category": "utilities",
+        "is_high_risk_mcc": 1,
+        "unique_buyers": 6,
+        "card_tx_count": 19,
+        "refund_tx_count": 13,
+        "gross_card_volume": 53888.14,
+        "gross_refund_volume": 33020.13,
+        "refund_rate": 0.684
+      },
+      {
+        "merchant_id": "MCH_0059",
+        "category": "luxury_goods",
+        "is_high_risk_mcc": 1,
+        "unique_buyers": 6,
+        "card_tx_count": 21,
+        "refund_tx_count": 15,
+        "gross_card_volume": 45649.5,
+        "gross_refund_volume": 32186.56,
+        "refund_rate": 0.714
+      }
+    ]
+  },
+  {
+    "name": "bust_out_reactivation",
+    "sql": "-- Identifies dormant accounts abruptly reactivated with near-limit bursts of transfers/cash-outs.\nWITH ordered_tx AS (\n    SELECT\n        src_account_id AS account_id,\n        amount,\n        tx_type,\n        julianday(timestamp) AS jd_ts,\n        (julianday(timestamp) - LAG(julianday(timestamp)) OVER (\n            PARTITION BY src_account_id ORDER BY julianday(timestamp)\n        )) AS gap_days\n    FROM transactions\n    WHERE day_index < :max_day\n),\nagg AS (\n    SELECT\n        account_id,\n        MAX(COALESCE(gap_days, 0.0)) AS max_dormancy_gap_days,\n        SUM(amount) AS total_outflow,\n        SUM(CASE WHEN tx_type IN ('cashout', 'wire') THEN amount ELSE 0.0 END) AS high_risk_outflow,\n        COUNT(*) AS tx_count\n    FROM ordered_tx\n    GROUP BY account_id\n)\nSELECT\n    a.account_id,\n    a.opened_days_ago,\n    ROUND(a.credit_limit, 2) AS credit_limit,\n    ROUND(agg.max_dormancy_gap_days, 2) AS max_dormancy_gap_days,\n    ROUND(agg.total_outflow, 2) AS total_outflow,\n    ROUND(agg.total_outflow / NULLIF(a.credit_limit, 0), 3) AS credit_utilization_ratio,\n    agg.tx_count\nFROM agg\nJOIN accounts a ON a.account_id = agg.account_id\nWHERE agg.max_dormancy_gap_days >= 6.0\n  AND (agg.total_outflow / NULLIF(a.credit_limit, 0)) >= 0.70\n  AND agg.high_risk_outflow >= 2500.0\nORDER BY credit_utilization_ratio DESC;",
+    "total_rows": 89,
+    "rows": [
+      {
+        "account_id": "ACC_00267",
+        "opened_days_ago": 59,
+        "credit_limit": 2314.23,
+        "max_dormancy_gap_days": 6.38,
+        "total_outflow": 85559.69,
+        "credit_utilization_ratio": 36.971,
+        "tx_count": 6
+      },
+      {
+        "account_id": "ACC_01378",
+        "opened_days_ago": 1445,
+        "credit_limit": 5981.42,
+        "max_dormancy_gap_days": 7.47,
+        "total_outflow": 151492.17,
+        "credit_utilization_ratio": 25.327,
+        "tx_count": 6
+      },
+      {
+        "account_id": "ACC_01213",
+        "opened_days_ago": 43,
+        "credit_limit": 2456.99,
+        "max_dormancy_gap_days": 14.25,
+        "total_outflow": 28502.69,
+        "credit_utilization_ratio": 11.601,
+        "tx_count": 9
+      },
+      {
+        "account_id": "ACC_00517",
+        "opened_days_ago": 217,
+        "credit_limit": 12667.2,
+        "max_dormancy_gap_days": 12.61,
+        "total_outflow": 141260.81,
+        "credit_utilization_ratio": 11.152,
+        "tx_count": 6
+      },
+      {
+        "account_id": "ACC_01046",
+        "opened_days_ago": 243,
+        "credit_limit": 3388.84,
+        "max_dormancy_gap_days": 11.96,
+        "total_outflow": 23034.5,
+        "credit_utilization_ratio": 6.797,
+        "tx_count": 7
+      },
+      {
+        "account_id": "ACC_00118",
+        "opened_days_ago": 1524,
+        "credit_limit": 5591.62,
+        "max_dormancy_gap_days": 6.91,
+        "total_outflow": 36296.04,
+        "credit_utilization_ratio": 6.491,
+        "tx_count": 8
+      },
+      {
+        "account_id": "ACC_00217",
+        "opened_days_ago": 23,
+        "credit_limit": 2067.15,
+        "max_dormancy_gap_days": 9.57,
+        "total_outflow": 12996.34,
+        "credit_utilization_ratio": 6.287,
+        "tx_count": 9
+      },
+      {
+        "account_id": "ACC_01349",
+        "opened_days_ago": 1568,
+        "credit_limit": 11026.77,
+        "max_dormancy_gap_days": 9.96,
+        "total_outflow": 55281.03,
+        "credit_utilization_ratio": 5.013,
+        "tx_count": 7
+      },
+      {
+        "account_id": "ACC_00691",
+        "opened_days_ago": 1319,
+        "credit_limit": 11904.26,
+        "max_dormancy_gap_days": 7.42,
+        "total_outflow": 50571.73,
+        "credit_utilization_ratio": 4.248,
+        "tx_count": 17
+      },
+      {
+        "account_id": "ACC_00573",
+        "opened_days_ago": 452,
+        "credit_limit": 6085.51,
+        "max_dormancy_gap_days": 9.42,
+        "total_outflow": 25448.07,
+        "credit_utilization_ratio": 4.182,
+        "tx_count": 8
+      },
+      {
+        "account_id": "ACC_00922",
+        "opened_days_ago": 1240,
+        "credit_limit": 6449.21,
+        "max_dormancy_gap_days": 9.04,
+        "total_outflow": 24064.48,
+        "credit_utilization_ratio": 3.731,
+        "tx_count": 7
+      },
+      {
+        "account_id": "ACC_01204",
+        "opened_days_ago": 857,
+        "credit_limit": 5987.71,
+        "max_dormancy_gap_days": 8.04,
+        "total_outflow": 22207.14,
+        "credit_utilization_ratio": 3.709,
+        "tx_count": 8
+      },
+      {
+        "account_id": "ACC_00301",
+        "opened_days_ago": 991,
+        "credit_limit": 9462.69,
+        "max_dormancy_gap_days": 12.88,
+        "total_outflow": 31124.62,
+        "credit_utilization_ratio": 3.289,
+        "tx_count": 11
+      },
+      {
+        "account_id": "ACC_00601",
+        "opened_days_ago": 41,
+        "credit_limit": 5677.03,
+        "max_dormancy_gap_days": 10.77,
+        "total_outflow": 17487.15,
+        "credit_utilization_ratio": 3.08,
+        "tx_count": 10
+      },
+      {
+        "account_id": "ACC_01496",
+        "opened_days_ago": 2278,
+        "credit_limit": 12012.73,
+        "max_dormancy_gap_days": 6.88,
+        "total_outflow": 36542.83,
+        "credit_utilization_ratio": 3.042,
+        "tx_count": 16
+      }
+    ]
+  }
+]

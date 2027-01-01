@@ -1,38 +1,67 @@
-# FraudGraph AI
+# FraudGraph AI v2.0
 
-> **Detects coordinated financial fraud using transaction patterns, analytical SQL, graph algorithms, spectral embeddings, and a pure-NumPy/SciPy GraphSAGE GNN.**
+> **Detects coordinated financial fraud using transaction patterns, analytical SQL, graph algorithms, spectral embeddings, and a pure-NumPy/SciPy GraphSAGE-3x GNN with risk diffusion.**
 
 [![CI](https://github.com/satnamsinghvohra20-art/FraudGraph-AI/actions/workflows/ci.yml/badge.svg)](https://github.com/satnamsinghvohra20-art/FraudGraph-AI/actions/workflows/ci.yml)
+[![Deploy Pages](https://github.com/satnamsinghvohra20-art/FraudGraph-AI/actions/workflows/pages.yml/badge.svg)](https://github.com/satnamsinghvohra20-art/FraudGraph-AI/actions/workflows/pages.yml)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![SQL](https://img.shields.io/badge/SQL-SQLite%20CTEs%20%26%20Window%20Functions-003B57?logo=sqlite&logoColor=white)
-![Graph ML](https://img.shields.io/badge/Graph%20ML-GraphSAGE%20%2B%20PPMI%20SVD-f43f5e)
+![Graph ML](https://img.shields.io/badge/Graph%20ML-GraphSAGE--3x%20%2B%20Risk%20Diffusion-f43f5e)
+![Docker](https://img.shields.io/badge/Deploy-Docker%20%7C%20Render%20%7C%20Pages-2496ED)
 ![License](https://img.shields.io/badge/License-MIT-22c55e)
 
-FraudGraph AI is an end-to-end, reproducible anti-money-laundering (AML) and coordinated fraud-ring detection system built around three core skills: **Python**, **Graph ML**, and **SQL**. Instead of scoring transactions in isolation, it constructs a multi-layer financial network (account-to-account transfers, shared emulator/device infrastructure, and collusive merchant refund links), extracts point-in-time SQL behavioral features and recursive-CTE typology alerts, trains an ensemble combining a **2-layer inductive GraphSAGE GNN**, **Gradient Boosting**, **Unsupervised Graph Anomaly Detection**, and **SQL rules**, and evaluates strictly on **unseen future fraud rings** with zero temporal leakage.
+**Interactive Web Console (GitHub Pages):** `https://satnamsinghvohra20-art.github.io/FraudGraph-AI/` *(auto-deployed from [`site/`](site/) via [`.github/workflows/pages.yml`](.github/workflows/pages.yml) — enable **Settings → Pages → Source: GitHub Actions** once on the repo)*
+
+FraudGraph AI v2.0 is an end-to-end, reproducible anti-money-laundering (AML) and coordinated fraud-ring detection platform combining **Python**, **Graph ML**, and **SQL**. It constructs a multi-layer financial network (transfers, shared emulator/device infrastructure, and collusive merchant refunds), executes point-in-time SQL feature engineering and recursive-CTE typology detection, trains a **3-seed bagged inductive GraphSAGE-3x GNN + risk diffusion** alongside **Gradient Boosting** and **Unsupervised Graph Anomaly Detection**, serves real-time scoring over **FastAPI**, and ships a **5-tab interactive Investigator Web Console**.
 
 ---
 
 ## Key Results (Unseen Temporal Test Rings)
 
-Evaluated strictly on **1,526 accounts** (`1,465` normal + **`61` unseen fraud accounts** across **10 brand-new fraud rings** activating in Days 20–29). Supervised models are trained solely on observable transactions and device links from **Days 0–19** (`74` fraud accounts).
+Evaluated strictly on **1,526 accounts** (`1,465` normal + **`61` unseen fraud accounts** across **10 brand-new fraud rings** activating in Days 20–29). Supervised models train solely on observable transactions and device links from **Days 0–19** (`74` fraud accounts).
 
-| Model | ROC-AUC | PR-AUC | F1 @ 0.50 | Precision | Recall | P@50 | R@50 |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| SQL Rules Only | 0.8822 | 0.6231 | 0.4966 | 0.4286 | 0.5902 | 0.7000 | 0.5738 |
-| Unsupervised Graph Anomaly (IF + LOF + MAD) | 0.9722 | 0.7639 | 0.4953 | 0.3464 | 0.8689 | 0.7400 | 0.6066 |
-| Tabular Logistic Regression (SQL only) | 0.9962 | 0.9176 | 0.8092 | 0.7571 | 0.8689 | 0.9000 | 0.7377 |
-| Tabular GBDT (SQL only) | 0.9926 | 0.9206 | 0.8522 | 0.9074 | 0.8033 | 0.9200 | 0.7541 |
-| GraphSAGE GNN (2-Layer, Pure NumPy/SciPy) | 0.9936 | 0.9100 | 0.8034 | 0.8393 | 0.7705 | 0.9200 | 0.7541 |
-| Graph GBDT (SQL + Graph + PPMI Embeddings) | **0.9986** | 0.9708 | 0.8871 | 0.8730 | 0.9016 | **0.9600** | **0.7869** |
-| **FraudGraph Hybrid Ensemble** | 0.9982 | **0.9728** | **0.9421** | **0.9500** | **0.9344** | **0.9600** | **0.7869** |
+| Model | ROC-AUC | PR-AUC | PR-AUC 95% CI | F1 @ 0.50 | Precision | Recall | P@50 | R@50 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| SQL Rules Only | 0.8822 | 0.6231 | `[0.495, 0.730]` | 0.4966 | 0.4286 | 0.5902 | 0.7000 | 0.5738 |
+| Unsupervised Graph Anomaly (IF + LOF + MAD) | 0.9722 | 0.7639 | `[0.667, 0.854]` | 0.4953 | 0.3464 | 0.8689 | 0.7400 | 0.6066 |
+| Tabular Logistic Regression (SQL only) | 0.9962 | 0.9176 | `[0.869, 0.959]` | 0.8092 | 0.7571 | 0.8689 | 0.9000 | 0.7377 |
+| Tabular GBDT (SQL only) | 0.9919 | 0.9200 | `[0.861, 0.960]` | 0.8421 | 0.9057 | 0.7869 | 0.9400 | 0.7705 |
+| Graph GBDT (SQL + Graph + PPMI Embeddings) | 0.9984 | 0.9664 | `[0.936, 0.987]` | 0.8943 | 0.8871 | 0.9016 | 0.9400 | 0.7705 |
+| GraphSAGE-3x GNN (3-Seed Pure NumPy/SciPy) | 0.9992 | 0.9823 | `[0.963, 0.996]` | 0.9138 | 0.9636 | 0.8689 | 0.9800 | 0.8033 |
+| GraphSAGE-3x + Risk Diffusion | **0.9994** | 0.9864 | `[0.970, 0.997]` | 0.9027 | **0.9808** | 0.8361 | 0.9800 | 0.8033 |
+| **FraudGraph Hybrid Ensemble** | **0.9994** | **0.9873** | **`[0.971, 0.998]`** | **0.9244** | 0.9483 | **0.9016** | **1.0000** | **0.8197** |
+
+### Feature-Set Ablation Study (Unseen Test Set)
+
+| Stage | Features | PR-AUC | ROC-AUC | Gain vs SQL-Only |
+| :--- | :---: | :---: | :---: | :---: |
+| SQL Window Features Only | 50 | 0.9200 | 0.9919 | baseline |
+| + SQL Typology Flags | 57 | 0.9456 | 0.9926 | `+0.0256` |
+| + Graph Topology & Cycles | 89 | 0.9695 | 0.9986 | `+0.0495` |
+| + PPMI Spectral Embeddings | 105 | 0.9664 | 0.9984 | `+0.0464` |
+| **+ GraphSAGE-3x + Diffusion Ensemble** | **105** | **0.9873** | **0.9994** | **`+0.0673`** |
 
 - **Overall Ring Discovery Rate:** **22 / 22 (100.0%)** ground-truth fraud rings surfaced (`19` cohesive candidate rings isolated via strong-edge components + Fiedler spectral bisection)
 - **Unseen Test Ring Detection Rate:** **10 / 10 (100.0%)** future rings activating after Day 20 detected
-- **Normal Account False Positive Rate:** **0.55%** (`8 / 1,465` normal accounts above MEDIUM threshold `42/100`)
-- **Dataset Scale:** `1,600` accounts (`retail`, `business`, `payroll`), `220` merchants, `1,162` devices/IPs, `85` legitimate shared households, `17,379` transactions over 30 days
-- **GraphSAGE Training Loss:** `1.1199 → 0.0176` (exact analytical backpropagation verified against central finite-difference gradients in [`tests/test_graph_and_gnn.py`](tests/test_graph_and_gnn.py))
+- **Normal Account False Positive Rate:** **0.34%** (`5 / 1,465` normal accounts above MEDIUM threshold `42/100`, down from `0.55%` in v1.0)
+- **GraphSAGE-3x Loss:** `1.0634 → 0.1009` (label-smoothed, L2-regularized analytical backpropagation verified against central finite-difference gradients in [`tests/test_graph_and_gnn.py`](tests/test_graph_and_gnn.py))
 
 ![Model Comparison on Unseen Temporal Test Rings](docs/images/model_comparison.png)
+
+---
+
+## What's New in v2.0
+
+1. **GraphSAGE-3x Ensemble + Label-Smoothing + Risk Diffusion:** Upgraded from a single GraphSAGE (`0.9100` PR-AUC / `0.8034` F1 in v1.0) to a 3-seed bagged ensemble with L2 regularization, label smoothing, cosine LR decay, and 2-step risk diffusion — jumping to **`0.9864` PR-AUC** and **`0.9138` F1** on unseen rings, powering the **`0.9873` PR-AUC / `1.000` P@50** hybrid ensemble.
+2. **Statistical Rigor:** Added **95% stratified bootstrap confidence intervals** (`n=250`) and an automated **5-stage feature ablation study** logged to [`reports/metrics.json`](reports/metrics.json).
+3. **Real-Time Transaction Scoring Engine ([`scoring.py`](src/fraudgraph/scoring.py)):** Shared scoring logic exposed via `POST /api/v1/score` and `python -m fraudgraph score --json '...'`, returning `risk_score`, `risk_tier`, `recommended_action` (`AUTO_APPROVE`, `STEP_UP_MFA`, `MANUAL_REVIEW`, `BLOCK_AND_FILE_SAR`), signal decomposition, and reason codes.
+4. **5-Tab Interactive Investigator Web Console ([`site/index.html`](site/index.html)):** Zero-CDN dark-mode web app featuring:
+   - **Network Graph Explorer:** Pan/zoom/drag Canvas, hover tooltips, account search (`ACC_00517`), typology filters, infra-edge toggle, ring isolation, and per-node signal breakdown.
+   - **Live Risk Scorer:** Interactive presets (*Normal Retail*, *Smurfing*, *Circular Layering*, *Mule Hub*, *Bust-Out*), sliders, live risk gauge, and ready-to-copy `curl` payload.
+   - **Benchmarks & Ablations:** Interactive ROC/PR curve canvases, bootstrap CI table, ablation bars, and permutation feature importances.
+   - **SAR Queue & Alerts:** Searchable/filterable investigator queue, ring SAR cards, and one-click **CSV/JSON export**.
+   - **SQL Analytics Workbench:** Browse all 6 parameterized SQL queries from [`sql/typologies.sql`](sql/typologies.sql) alongside precomputed query result tables.
+5. **Production Deployment Ready:** Added GitHub Pages workflow ([`pages.yml`](.github/workflows/pages.yml)), [`Dockerfile`](Dockerfile), [`docker-compose.yml`](docker-compose.yml), [`render.yaml`](render.yaml), and [`railway.json`](railway.json).
 
 ---
 
@@ -42,25 +71,17 @@ Evaluated strictly on **1,526 accounts** (`1,465` normal + **`61` unseen fraud a
 flowchart LR
     A["Synthetic Multi-Typology Network<br/>(5 Fraud Typologies + Noise)"] --> B["SQLite Warehouse<br/>sql/schema.sql (FKs & Indexes)"]
     B --> C["Point-in-Time SQL Layer<br/>sql/features.sql (Window Functions)<br/>sql/typologies.sql (Recursive CTEs)"]
-    B --> D["Sparse Graph Engine<br/>Directed Tx + Shared Infra + Co-Refund<br/>PageRank, HITS, SCC, DFS Cycles, PPMI+SVD"]
-    C --> E["Feature Matrix & Risk Signals"]
+    B --> D["Sparse Graph Engine<br/>Tx + Shared Infra + Co-Refund<br/>PageRank, HITS, SCC, Cycles, PPMI+SVD"]
+    C --> E["Feature Matrix (105 Signals)"]
     D --> E
-    E --> F["Models (Train Days 0–19)<br/>2-Layer GraphSAGE GNN (NumPy/SciPy)<br/>HistGradientBoosting · IF+LOF+MAD · SQL Rules"]
-    F --> G["Hybrid Ensemble & Ring Discovery<br/>Fiedler Spectral Bisection + Reason Codes"]
-    G --> H["Outputs<br/>SAR Packets · SQLite Alert Queue<br/>FastAPI REST API · Interactive HTML Dashboard"]
+    E --> F["Models (Train Days 0–19)<br/>GraphSAGE-3x + Risk Diffusion<br/>HistGradientBoosting · IF+LOF+MAD · SQL Rules"]
+    F --> G["Hybrid Ensemble & Fiedler Rings<br/>SAR Packets · Reason Codes · Bootstrap CIs"]
+    G --> H["Deployment Targets<br/>GitHub Pages (site/) · FastAPI + Docker<br/>Render Blueprint · Railway"]
 ```
 
 ---
 
 ## Detected Fraud Typologies & Visualizations
-
-FraudGraph AI models **five distinct coordinated financial fraud patterns** mixed with realistic camouflage transfers, legitimate high-volume business/payroll accounts, legitimate contractor sub-threshold payments, and 85 legitimate shared-Wi-Fi households (so naive rules generate real false positives):
-
-1. **Circular Layering (`circular_layering`)** — 4–6 hop round-trip transfer loops with fee decay and chord shortcuts inside tight time windows.
-2. **Mule Funnel / Smurfing (`mule_funnel`)** — Multiple feeders structuring deposits just below the `$10,000` reporting limit into mule hubs that rapidly drain to cash-out exits.
-3. **Shared-Infrastructure Cluster (`shared_infra_cluster`)** — Synthetic-ID / ATO clusters sharing emulator devices and high-risk IP prefixes with night-time cash-outs.
-4. **Collusive Merchant (`collusive_merchant`)** — Coordinated card-purchase and matched-refund cycling around collusive merchants plus P2P settlement.
-5. **Bust-Out Syndicate (`bust_out_syndicate`)** — Long-dormant accounts simultaneously reactivated on a shared emulator for near-limit credit bursts.
 
 | All 22 Coordinated Fraud Rings | Typology Recall & Top Predictive Signals |
 | :---: | :---: |
@@ -70,87 +91,71 @@ FraudGraph AI models **five distinct coordinated financial fraud patterns** mixe
 | :---: | :---: |
 | ![Temporal Burst & Structuring Patterns](docs/images/temporal_burst_patterns.png) | ![Circular Layering & Mule Funnel Case Studies](docs/images/ring_case_study.png) |
 
-> Notice in the right panel of `typology_breakdown.png` that the top 4 predictors span **both SQL and Graph ML**: `sql_typology_score`, `graph_nbr_credit_util`, `graph_pagerank_dir`, and `graph_nbr_structuring`. Both `retail` and `business` accounts participate in rings so models cannot rely on account-type shortcuts.
+---
+
+## Deployment
+
+### Option A: Interactive Frontend on GitHub Pages (Free, Zero Servers)
+
+The static bundle in [`site/`](site/) is automatically deployed by [`.github/workflows/pages.yml`](.github/workflows/pages.yml) on every push to `main`:
+
+1. Open **Settings → Pages** in this repository.
+2. Under **Build and deployment → Source**, select **GitHub Actions**.
+3. The live console publishes to **`https://satnamsinghvohra20-art.github.io/FraudGraph-AI/`**.
+
+### Option B: Full FastAPI Backend + Live Scoring on Render / Railway / Docker
+
+- **Render.com (1-Click Blueprint):** Connect this repo on Render; it detects [`render.yaml`](render.yaml) and builds [`Dockerfile`](Dockerfile) automatically with `/health` checks.
+- **Railway:** Connect this repo; it detects [`railway.json`](railway.json) and deploys the containerized FastAPI service + web console.
+- **Local Docker:**
+  ```bash
+  docker compose up --build
+  # Web console: http://127.0.0.1:8000/
+  # Swagger docs: http://127.0.0.1:8000/docs
+  ```
 
 ---
 
-## SQL Analytics Highlights
-
-All SQL lives in standalone, parameterized files under [`sql/`](sql/) (SQLite 3.35+, portable to PostgreSQL/DuckDB with minimal type edits):
-
-- **[`sql/schema.sql`](sql/schema.sql):** Normalized relational schema (`accounts`, `merchants`, `devices`, `transactions`, `account_device_links`, `fraud_rings`, `model_runs`, `fraud_alerts`), foreign-key constraints, covering indexes, and the `v_alert_queue` investigator view.
-- **[`sql/features.sql`](sql/features.sql):** Multi-CTE point-in-time feature extraction using `LAG`, rolling `RANGE BETWEEN 1.0 PRECEDING` 24-hour outflow/count windows, pass-through ratios, night/international ratios, refund-to-card ratios, dormancy gaps, credit-limit utilization, and device fan-out (`first_seen_ts <= :cutoff_ts` prevents future leakage).
-- **[`sql/typologies.sql`](sql/typologies.sql):** Six standalone detection queries including:
-  - `circular_layering_cycles`: **Recursive CTE** detecting 3–5 hop directed cycles returning to origin within 72 hours with amount retention bounds (`19` hits on full run; `140` canonical 3–6 hop cycles via Python DFS).
-  - `smurfing_structuring`: Rolling 48-hour sub-threshold aggregation (`$7,500–$9,950`) crossing `1.5×` the reporting threshold (`8` hits).
-  - `mule_funnel_hubs`: Fan-in / fan-out pass-through ratio (`0.72–1.18`) hubs (`11` hits).
-  - `shared_device_rings`: SQL self-join cluster projection (`is_emulator` distinguished from normal shared devices).
-  - `collusive_merchants`: Merchant-level refund-rate anomaly query (`4` hits — all 4 collusive merchants).
-  - `bust_out_reactivation`: `LAG` dormancy-gap + credit utilization burst detector.
-  - `sar_queue_summary`: Executive ring-level SAR triage summary.
-
----
-
-## Quickstart
-
-### 1. Install
+## Quickstart (Local Python)
 
 ```bash
 git clone https://github.com/satnamsinghvohra20-art/FraudGraph-AI.git
 cd FraudGraph-AI
 python -m pip install -r requirements.txt
 python -m pip install --no-build-isolation -e .
-```
 
-*(Zero heavy deep-learning or graph-framework dependencies required — runs cleanly on Python 3.10–3.13 CPU.)*
-
-### 2. Run the Full Pipeline
-
-```bash
+# 1. Run full pipeline (data -> SQLite -> SQL/Graph/GNN -> reports -> site/)
 python -m fraudgraph run --config configs/default.yaml
-```
 
-This deterministically generates the dataset, loads `data/fraudgraph.db`, executes SQL feature & typology queries, builds sparse multi-layer graphs and PPMI+SVD embeddings, trains all models on Days 0–19, evaluates on unseen test rings (Days 20–29), persists alerts into SQLite, and outputs:
-
-- `reports/metrics.json` — full benchmark metrics, typology breakdown, ring detection rate, top permutation features
-- `reports/sar_summary.md` & `reports/sar_packets.json` — top investigator-ready SAR case packets with explainable reason codes
-- `reports/alerts.csv` — top 300 ranked alerts with signal decomposition
-- `reports/dashboard.html` — **self-contained offline interactive Canvas graph explorer** (filter by typology, pan/zoom, click nodes to inspect signal bars & reason codes, highlight detected rings)
-- `docs/images/*.png` — all five high-resolution visualizations
-
-### 3. Run Named SQL Typology Queries
-
-```bash
+# 2. Execute named SQL typology queries directly
 python -m fraudgraph sql-report --query circular_layering_cycles --limit 10
-python -m fraudgraph sql-report --query mule_funnel_hubs --limit 10
-python -m fraudgraph sql-report --query collusive_merchants --limit 10
-python -m fraudgraph sql-report --query sar_queue_summary --limit 15
-```
+python -m fraudgraph sql-report --query sar_queue_summary --limit 10
 
-### 4. Launch the FastAPI Service (Optional)
+# 3. Score a single transaction event in real time
+python -m fraudgraph score --json '{"amount": 9250, "tx_type": "cashout", "hour_of_day": 2, "is_international": true, "in_directed_cycle": true, "device_is_emulator": true, "device_shared_accounts": 5, "neighbor_avg_risk": 0.78}'
 
-```bash
+# 4. Run FastAPI server (optional uvicorn extra)
 pip install ".[api]"
 python -m fraudgraph serve --host 127.0.0.1 --port 8000
-```
 
-| Endpoint | Description |
-| :--- | :--- |
-| `GET /health` | Service, database, and report readiness check |
-| `GET /api/v1/summary` | Full metrics JSON and ring discovery summary |
-| `GET /api/v1/alerts?tier=CRITICAL&limit=50` | Filtered investigator alert queue from `v_alert_queue` |
-| `GET /api/v1/rings` | Ranked SAR case packets for detected rings |
-| `GET /api/v1/accounts/{account_id}` | Account risk breakdown, reason codes, devices, and recent transactions |
-| `GET /api/v1/typologies/{name}` | Execute any named analytical SQL query live |
-| `GET /dashboard` | Serve the interactive HTML5 Canvas fraud ring explorer |
-
-### 5. Run the Test Suite
-
-```bash
+# 5. Run full test suite
 python -m unittest discover -s tests -v
 ```
 
-Covers deterministic multi-typology generation, SQLite schema/FK integrity, all six analytical SQL queries, PageRank/cycle/clustering/PPMI correctness, **exact central finite-difference gradient checking of the NumPy GraphSAGE GNN**, Fiedler ring clustering, full end-to-end smoke execution, and FastAPI handler validation.
+### API Endpoints
+
+| Method & Endpoint | Description |
+| :--- | :--- |
+| `GET /` / `GET /dashboard` | Serves the 5-tab interactive Investigator Web Console |
+| `GET /health` | Service version, database, and report readiness check |
+| `POST /api/v1/score` | Real-time transaction/entity scoring returning score, tier, action, signals & reason codes |
+| `GET /api/v1/summary` | Metrics JSON, 95% bootstrap CIs, ablation study, and ring discovery summary |
+| `GET /api/v1/alerts?tier=CRITICAL&search=&limit=50` | Filtered alert queue backed by SQLite `v_alert_queue` |
+| `GET /api/v1/rings` | Ranked SAR case packets |
+| `GET /api/v1/accounts/{account_id}` | Account breakdown, reason codes, devices, and recent transactions |
+| `GET /api/v1/sql-queries` | Catalog of named SQL scripts |
+| `GET /api/v1/typologies/{name}` | Execute any analytical SQL typology query live |
+| `GET /api/v1/export/alerts.csv` | Download alerts CSV |
 
 ---
 
@@ -158,51 +163,38 @@ Covers deterministic multi-typology generation, SQLite schema/FK integrity, all 
 
 ```text
 FraudGraph-AI/
-├── configs/
-│   └── default.yaml              # Reproducible dataset, graph, model, and alert-tier config
+├── configs/default.yaml              # Reproducible dataset, GraphSAGE-3x, diffusion & tier config
 ├── sql/
-│   ├── schema.sql                # Normalized DDL schema, indexes, and v_alert_queue view
-│   ├── features.sql              # Point-in-time SQL CTE & window-function feature extraction
-│   └── typologies.sql            # Recursive-CTE cycles, smurfing, mule hubs, bust-out & SAR SQL
+│   ├── schema.sql                    # Normalized DDL schema, indexes & v_alert_queue view
+│   ├── features.sql                  # Point-in-time SQL CTE & window-function feature extraction
+│   └── typologies.sql                # Recursive-CTE cycles, smurfing, mule hubs, bust-out & SAR SQL
 ├── src/fraudgraph/
-│   ├── data_generator.py         # Multi-typology synthetic financial network generator
-│   ├── database.py               # SQLite loader & named analytical SQL executor
-│   ├── graph_engine.py           # Sparse graphs, PageRank, HITS, DFS cycles, PPMI+SVD, Fiedler bisection
-│   ├── models.py                 # Pure-NumPy 2-layer GraphSAGE GNN, IF+LOF+MAD, GBDT & LogReg baselines
-│   ├── evaluation.py             # ROC-AUC, PR-AUC, Precision/Recall@K, typology & ring detection metrics
-│   ├── visualize.py              # Publication-quality plots & self-contained interactive HTML dashboard
-│   ├── pipeline.py               # Zero-leakage temporal train/test orchestration & SAR exports
-│   ├── api.py                    # FastAPI REST endpoints
-│   └── cli.py                    # `fraudgraph run | sql-report | serve` CLI
-├── tests/
-│   ├── test_data_and_sql.py      # Generator determinism & SQL typology tests
-│   ├── test_graph_and_gnn.py     # Graph algorithms & GraphSAGE finite-difference gradient check
-│   └── test_pipeline_and_api.py  # End-to-end pipeline smoke test & API checks
-├── reports/                      # Committed verified summary metrics, SAR report & HTML dashboard
-├── docs/images/                  # Generated publication-quality figures
-├── .github/workflows/ci.yml      # GitHub Actions CI across Python 3.11–3.13
-├── pyproject.toml
-├── requirements.txt
-└── LICENSE                       # MIT License
+│   ├── data_generator.py             # Multi-typology synthetic financial network generator
+│   ├── database.py                   # SQLite loader & named analytical SQL executor
+│   ├── graph_engine.py               # Sparse graphs, PageRank, HITS, DFS cycles, PPMI+SVD, Fiedler bisection
+│   ├── models.py                     # GraphSAGE-3x ensemble, risk diffusion, IF+LOF+MAD, GBDT & LogReg
+│   ├── scoring.py                    # Shared real-time transaction scoring engine
+│   ├── evaluation.py                 # ROC/PR-AUC, 95% bootstrap CIs, P/R@K & ring discovery metrics
+│   ├── visualize.py                  # 5 dark-theme Matplotlib figures
+│   ├── web_console.py                # 5-tab zero-CDN interactive Investigator Console & Pages bundler
+│   ├── pipeline.py                   # Zero-leakage temporal train/test & ablation orchestration
+│   ├── api.py                        # FastAPI REST service with CORS & live scoring
+│   └── cli.py                        # `fraudgraph run | sql-report | score | serve`
+├── site/                             # GitHub Pages deployment bundle (index.html, images/, .nojekyll)
+├── reports/                          # Committed metrics, ablation, SAR packets, SQL workbench & dashboard
+├── docs/images/                      # Publication-quality static plots
+├── tests/                            # 12 unit & integration tests (incl. GraphSAGE finite-diff grad check)
+├── Dockerfile                        # Production container image (Python 3.12-slim)
+├── docker-compose.yml                # One-command local container run
+├── render.yaml                       # Render Blueprint (1-click free web service)
+├── railway.json                      # Railway deployment manifest
+└── .github/workflows/                # CI (Python 3.11–3.13) & GitHub Pages deploy workflows
 ```
-
----
-
-## Sample SAR Output
-
-From [`reports/sar_summary.md`](reports/sar_summary.md):
-
-- **`DRING_003`** — 8 Accounts | Max Risk `99.6/100` | Internal Volume `$81,098.94` | `17` tx edges, `16` shared-device/IP links | Indicators: `CIRCULAR_CYCLE_DETECTED`, `DORMANT_BUST_OUT_SPIKE`, `HIGH_GNN_RISK_NEIGHBORHOOD`, `ANOMALOUS_GRAPH_TOPOLOGY`
-- **`DRING_006`** — 5 Accounts | Max Risk `99.6/100` | Internal Volume `$24,107.53` | `9` tx edges, `10` shared-device/IP links | Indicators: `SHARED_EMULATOR_CLUSTER`, `DORMANT_BUST_OUT_SPIKE`, `HIGH_GNN_RISK_NEIGHBORHOOD`, `ANOMALOUS_GRAPH_TOPOLOGY`
-- **`DRING_009`** — 8 Accounts | Max Risk `99.2/100` | Internal Volume `$213,673.14` | Indicators: `DORMANT_BUST_OUT_SPIKE`, `HIGH_GNN_RISK_NEIGHBORHOOD`, `STRUCTURING_BELOW_THRESHOLD`
-
----
 
 ## Honest Limitations & Roadmap
 
-- **Synthetic vs. Production Data:** Real-world bank/card networks (e.g., PaySim, Elliptic Bitcoin, IEEE-CIS, or proprietary AML logs) carry noisier labels, delayed chargebacks, and entity-resolution errors; synthetic evaluation validates pipeline integrity and inductive graph reasoning rather than real-world precision guarantees.
-- **GraphSAGE Regularization on Small Label Sets:** With only `74` positive training accounts, the standalone 2-layer GraphSAGE slightly trails Graph-GBDT (`0.910` vs. `0.971` PR-AUC), while combining GraphSAGE message-passing signals with GBDT, unsupervised graph anomalies, and SQL rules yields the strongest overall F1 (**`0.942`**) and PR-AUC (**`0.973`**).
-- **Planned Extensions:** Add a connector for public benchmark datasets (e.g., Elliptic / PaySim), temporal attention (TGN/TGAT-style time encoding), and PostgreSQL/DuckDB dialect tests.
+- **Synthetic vs. Production Data:** Synthetic multi-typology networks validate zero-leakage temporal evaluation and inductive graph modeling; production AML deployments additionally face delayed chargebacks, entity-resolution errors, and regulatory threshold tuning.
+- **Public Benchmark Connectors:** Future iterations can plug directly into public datasets (e.g., Elliptic Bitcoin, PaySim) and PostgreSQL/DuckDB warehouses.
 
 ## License
 

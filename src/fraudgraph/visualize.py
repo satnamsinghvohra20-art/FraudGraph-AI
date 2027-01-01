@@ -269,6 +269,8 @@ def plot_model_comparison(
         "Tabular LogReg (SQL)": "#64748b",
         "Tabular GBDT (SQL)": "#38bdf8",
         "Unsupervised Graph Anomaly": "#a855f7",
+        "GraphSAGE-3x GNN (NumPy)": "#22c55e",
+        "GraphSAGE+Diff (NumPy)": "#10b981",
         "Graph GBDT (SQL+Graph)": "#f59e0b",
         "GraphSAGE GNN (NumPy)": "#22c55e",
         "FraudGraph Hybrid Ensemble": "#f43f5e",
@@ -306,6 +308,8 @@ def plot_model_comparison(
     names = list(model_metrics.keys())
     short_names = [
         n.replace("FraudGraph Hybrid Ensemble", "Hybrid Ensemble")
+        .replace("GraphSAGE-3x GNN (NumPy)", "GraphSAGE-3x")
+        .replace("GraphSAGE+Diff (NumPy)", "GraphSAGE+Diff")
         .replace("GraphSAGE GNN (NumPy)", "GraphSAGE GNN")
         .replace("Graph GBDT (SQL+Graph)", "GBDT (SQL+Graph)")
         .replace("Unsupervised Graph Anomaly", "Unsup. Graph")

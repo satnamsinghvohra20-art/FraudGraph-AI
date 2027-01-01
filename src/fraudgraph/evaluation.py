@@ -31,11 +31,44 @@ def precision_recall_at_k(y_true: np.ndarray, y_score: np.ndarray, k: int) -> tu
     return prec_k, rec_k
 
 
+def bootstrap_confidence_intervals(
+    y_true: np.ndarray,
+    y_score: np.ndarray,
+    n_boot: int = 250,
+    seed: int = 42,
+) -> dict[str, list[float]]:
+    """Compute stratified 95% bootstrap confidence intervals for ROC-AUC and PR-AUC."""
+    y_t = np.asarray(y_true, dtype=int)
+    y_s = np.asarray(y_score, dtype=np.float64)
+    pos_idx = np.where(y_t == 1)[0]
+    neg_idx = np.where(y_t == 0)[0]
+    if len(pos_idx) < 2 or len(neg_idx) < 2 or n_boot <= 0:
+        return {"roc_auc_ci95": [0.0, 0.0], "pr_auc_ci95": [0.0, 0.0]}
+
+    rng = np.random.default_rng(seed)
+    roc_vals: list[float] = []
+    pr_vals: list[float] = []
+    for _ in range(n_boot):
+        bp = rng.choice(pos_idx, size=len(pos_idx), replace=True)
+        bn = rng.choice(neg_idx, size=len(neg_idx), replace=True)
+        idx = np.concatenate([bp, bn])
+        yt_b, ys_b = y_t[idx], y_s[idx]
+        roc_vals.append(float(roc_auc_score(yt_b, ys_b)))
+        pr_vals.append(float(average_precision_score(yt_b, ys_b)))
+
+    return {
+        "roc_auc_ci95": [round(float(np.quantile(roc_vals, 0.025)), 4), round(float(np.quantile(roc_vals, 0.975)), 4)],
+        "pr_auc_ci95": [round(float(np.quantile(pr_vals, 0.025)), 4), round(float(np.quantile(pr_vals, 0.975)), 4)],
+    }
+
+
 def evaluate_binary(
     y_true: np.ndarray,
     y_score: np.ndarray,
     threshold: float = 0.50,
     top_k_values: list[int] | None = None,
+    bootstrap_samples: int = 0,
+    seed: int = 42,
 ) -> dict[str, Any]:
     """Compute comprehensive binary ranking & threshold metrics."""
     y_t = np.asarray(y_true, dtype=int)
@@ -70,6 +103,9 @@ def evaluate_binary(
         "best_f1": round(best_f1, 4),
         "best_f1_threshold": round(best_thr, 4),
     }
+
+    if bootstrap_samples > 0 and has_both:
+        out.update(bootstrap_confidence_intervals(y_t, y_s, n_boot=bootstrap_samples, seed=seed))
 
     for k in top_k_values or [25, 50, 100]:
         pk, rk = precision_recall_at_k(y_t, y_s, int(k))

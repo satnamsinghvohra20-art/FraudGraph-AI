@@ -1,5 +1,6 @@
 {
-  "generated_at": "2027-01-01T08:54:06Z",
+  "version": "2.0.0",
+  "generated_at": "2027-01-01T09:07:46Z",
   "seed": 42,
   "dataset_summary": {
     "num_accounts": 1600,
@@ -35,6 +36,14 @@
       "f1": 0.4966,
       "best_f1": 0.6452,
       "best_f1_threshold": 0.56,
+      "roc_auc_ci95": [
+        0.8248,
+        0.9333
+      ],
+      "pr_auc_ci95": [
+        0.4948,
+        0.7298
+      ],
       "precision_at_25": 0.92,
       "recall_at_25": 0.377,
       "precision_at_50": 0.7,
@@ -55,6 +64,14 @@
       "f1": 0.8092,
       "best_f1": 0.8413,
       "best_f1_threshold": 0.6873,
+      "roc_auc_ci95": [
+        0.9939,
+        0.998
+      ],
+      "pr_auc_ci95": [
+        0.8687,
+        0.9589
+      ],
       "precision_at_25": 0.96,
       "recall_at_25": 0.3934,
       "precision_at_50": 0.9,
@@ -67,22 +84,30 @@
     "Tabular GBDT (SQL)": {
       "positives": 61,
       "total": 1526,
-      "roc_auc": 0.9926,
-      "pr_auc": 0.9206,
+      "roc_auc": 0.9919,
+      "pr_auc": 0.92,
       "threshold": 0.5,
-      "precision": 0.9074,
-      "recall": 0.8033,
-      "f1": 0.8522,
-      "best_f1": 0.8596,
-      "best_f1_threshold": 0.518,
+      "precision": 0.9057,
+      "recall": 0.7869,
+      "f1": 0.8421,
+      "best_f1": 0.8571,
+      "best_f1_threshold": 0.6401,
+      "roc_auc_ci95": [
+        0.9818,
+        0.9974
+      ],
+      "pr_auc_ci95": [
+        0.8609,
+        0.9603
+      ],
       "precision_at_25": 1.0,
       "recall_at_25": 0.4098,
-      "precision_at_50": 0.92,
-      "recall_at_50": 0.7541,
+      "precision_at_50": 0.94,
+      "recall_at_50": 0.7705,
       "precision_at_100": 0.56,
       "recall_at_100": 0.918,
-      "precision_at_150": 0.4,
-      "recall_at_150": 0.9836
+      "precision_at_150": 0.3867,
+      "recall_at_150": 0.9508
     },
     "Unsupervised Graph Anomaly": {
       "positives": 61,
@@ -95,6 +120,14 @@
       "f1": 0.4953,
       "best_f1": 0.713,
       "best_f1_threshold": 0.6653,
+      "roc_auc_ci95": [
+        0.9586,
+        0.9843
+      ],
+      "pr_auc_ci95": [
+        0.6673,
+        0.8537
+      ],
       "precision_at_25": 1.0,
       "recall_at_25": 0.4098,
       "precision_at_50": 0.74,
@@ -104,73 +137,157 @@
       "precision_at_150": 0.3533,
       "recall_at_150": 0.8689
     },
-    "Graph GBDT (SQL+Graph)": {
+    "GraphSAGE-3x GNN (NumPy)": {
       "positives": 61,
       "total": 1526,
-      "roc_auc": 0.9986,
-      "pr_auc": 0.9708,
+      "roc_auc": 0.9992,
+      "pr_auc": 0.9823,
       "threshold": 0.5,
-      "precision": 0.873,
-      "recall": 0.9016,
-      "f1": 0.8871,
-      "best_f1": 0.8983,
-      "best_f1_threshold": 0.6448,
+      "precision": 0.9636,
+      "recall": 0.8689,
+      "f1": 0.9138,
+      "best_f1": 0.9431,
+      "best_f1_threshold": 0.3433,
+      "roc_auc_ci95": [
+        0.9982,
+        0.9998
+      ],
+      "pr_auc_ci95": [
+        0.9626,
+        0.9956
+      ],
       "precision_at_25": 1.0,
       "recall_at_25": 0.4098,
-      "precision_at_50": 0.96,
-      "recall_at_50": 0.7869,
+      "precision_at_50": 0.98,
+      "recall_at_50": 0.8033,
       "precision_at_100": 0.61,
       "recall_at_100": 1.0,
       "precision_at_150": 0.4067,
       "recall_at_150": 1.0
     },
-    "GraphSAGE GNN (NumPy)": {
+    "GraphSAGE+Diff (NumPy)": {
       "positives": 61,
       "total": 1526,
-      "roc_auc": 0.9936,
-      "pr_auc": 0.91,
+      "roc_auc": 0.9994,
+      "pr_auc": 0.9864,
       "threshold": 0.5,
-      "precision": 0.8393,
-      "recall": 0.7705,
-      "f1": 0.8034,
-      "best_f1": 0.8319,
-      "best_f1_threshold": 0.6181,
+      "precision": 0.9808,
+      "recall": 0.8361,
+      "f1": 0.9027,
+      "best_f1": 0.944,
+      "best_f1_threshold": 0.3078,
+      "roc_auc_ci95": [
+        0.9986,
+        0.9999
+      ],
+      "pr_auc_ci95": [
+        0.9701,
+        0.9968
+      ],
       "precision_at_25": 1.0,
       "recall_at_25": 0.4098,
-      "precision_at_50": 0.92,
-      "recall_at_50": 0.7541,
-      "precision_at_100": 0.57,
-      "recall_at_100": 0.9344,
-      "precision_at_150": 0.4,
-      "recall_at_150": 0.9836
+      "precision_at_50": 0.98,
+      "recall_at_50": 0.8033,
+      "precision_at_100": 0.61,
+      "recall_at_100": 1.0,
+      "precision_at_150": 0.4067,
+      "recall_at_150": 1.0
+    },
+    "Graph GBDT (SQL+Graph)": {
+      "positives": 61,
+      "total": 1526,
+      "roc_auc": 0.9984,
+      "pr_auc": 0.9664,
+      "threshold": 0.5,
+      "precision": 0.8871,
+      "recall": 0.9016,
+      "f1": 0.8943,
+      "best_f1": 0.9016,
+      "best_f1_threshold": 0.5792,
+      "roc_auc_ci95": [
+        0.9968,
+        0.9994
+      ],
+      "pr_auc_ci95": [
+        0.9356,
+        0.9873
+      ],
+      "precision_at_25": 1.0,
+      "recall_at_25": 0.4098,
+      "precision_at_50": 0.94,
+      "recall_at_50": 0.7705,
+      "precision_at_100": 0.61,
+      "recall_at_100": 1.0,
+      "precision_at_150": 0.4067,
+      "recall_at_150": 1.0
     },
     "FraudGraph Hybrid Ensemble": {
       "positives": 61,
       "total": 1526,
-      "roc_auc": 0.9982,
-      "pr_auc": 0.9728,
+      "roc_auc": 0.9994,
+      "pr_auc": 0.9873,
       "threshold": 0.5,
-      "precision": 0.95,
-      "recall": 0.9344,
-      "f1": 0.9421,
-      "best_f1": 0.9421,
-      "best_f1_threshold": 0.5214,
+      "precision": 0.9483,
+      "recall": 0.9016,
+      "f1": 0.9244,
+      "best_f1": 0.9483,
+      "best_f1_threshold": 0.5942,
+      "roc_auc_ci95": [
+        0.9985,
+        0.9999
+      ],
+      "pr_auc_ci95": [
+        0.971,
+        0.9975
+      ],
       "precision_at_25": 1.0,
       "recall_at_25": 0.4098,
-      "precision_at_50": 0.96,
-      "recall_at_50": 0.7869,
-      "precision_at_100": 0.6,
-      "recall_at_100": 0.9836,
+      "precision_at_50": 1.0,
+      "recall_at_50": 0.8197,
+      "precision_at_100": 0.61,
+      "recall_at_100": 1.0,
       "precision_at_150": 0.4067,
       "recall_at_150": 1.0
     }
   },
+  "ablation_study": [
+    {
+      "stage": "SQL Window Features Only",
+      "features": 50,
+      "pr_auc": 0.92,
+      "roc_auc": 0.9919
+    },
+    {
+      "stage": "+ SQL Typology Flags",
+      "features": 57,
+      "pr_auc": 0.9456,
+      "roc_auc": 0.9926
+    },
+    {
+      "stage": "+ Graph Topology & Cycles",
+      "features": 89,
+      "pr_auc": 0.9695,
+      "roc_auc": 0.9986
+    },
+    {
+      "stage": "+ PPMI Spectral Embeddings",
+      "features": 105,
+      "pr_auc": 0.9664,
+      "roc_auc": 0.9984
+    },
+    {
+      "stage": "+ GraphSAGE-3x + Diffusion Ensemble",
+      "features": 105,
+      "pr_auc": 0.9873,
+      "roc_auc": 0.9994
+    }
+  ],
   "typology_breakdown": {
     "bust_out_syndicate": {
       "total_accounts": 20,
       "flagged_accounts": 20,
       "overall_rate": 1.0,
-      "avg_risk_score": 88.95,
+      "avg_risk_score": 92.38,
       "test_accounts": 11,
       "test_flagged": 11,
       "test_rate": 1.0
@@ -179,46 +296,46 @@
       "total_accounts": 25,
       "flagged_accounts": 25,
       "overall_rate": 1.0,
-      "avg_risk_score": 86.08,
+      "avg_risk_score": 80.43,
       "test_accounts": 8,
       "test_flagged": 8,
       "test_rate": 1.0
     },
     "collusive_merchant": {
       "total_accounts": 23,
-      "flagged_accounts": 23,
-      "overall_rate": 1.0,
-      "avg_risk_score": 85.87,
+      "flagged_accounts": 22,
+      "overall_rate": 0.9565,
+      "avg_risk_score": 78.64,
       "test_accounts": 12,
-      "test_flagged": 12,
-      "test_rate": 1.0
+      "test_flagged": 11,
+      "test_rate": 0.9167
     },
     "mule_funnel": {
       "total_accounts": 44,
-      "flagged_accounts": 42,
-      "overall_rate": 0.9545,
-      "avg_risk_score": 76.51,
+      "flagged_accounts": 40,
+      "overall_rate": 0.9091,
+      "avg_risk_score": 70.43,
       "test_accounts": 18,
       "test_flagged": 16,
       "test_rate": 0.8889
     },
     "normal": {
       "total_accounts": 1465,
-      "flagged_accounts": 8,
-      "overall_rate": 0.0055,
-      "avg_risk_score": 5.0,
+      "flagged_accounts": 5,
+      "overall_rate": 0.0034,
+      "avg_risk_score": 5.17,
       "test_accounts": 1465,
-      "test_flagged": 8,
-      "test_rate": 0.0055
+      "test_flagged": 5,
+      "test_rate": 0.0034
     },
     "shared_infra_cluster": {
       "total_accounts": 23,
-      "flagged_accounts": 22,
-      "overall_rate": 0.9565,
-      "avg_risk_score": 83.58,
+      "flagged_accounts": 23,
+      "overall_rate": 1.0,
+      "avg_risk_score": 83.39,
       "test_accounts": 12,
-      "test_flagged": 11,
-      "test_rate": 0.9167
+      "test_flagged": 12,
+      "test_rate": 1.0
     }
   },
   "ring_detection": {
@@ -232,65 +349,65 @@
   "top_features": [
     {
       "feature": "sql_typology_score",
-      "importance": 0.0904
+      "importance": 0.0834
     },
     {
       "feature": "graph_nbr_credit_util",
-      "importance": 0.0831
+      "importance": 0.0746
     },
     {
       "feature": "graph_pagerank_dir",
-      "importance": 0.0245
+      "importance": 0.0202
     },
     {
       "feature": "graph_nbr_structuring",
-      "importance": 0.0163
-    },
-    {
-      "feature": "ach_count",
-      "importance": 0.0139
+      "importance": 0.019
     },
     {
       "feature": "out_amount_avg",
-      "importance": 0.0102
+      "importance": 0.0108
     },
     {
-      "feature": "p2p_count",
-      "importance": 0.0083
-    },
-    {
-      "feature": "active_days_count",
-      "importance": 0.0072
+      "feature": "ach_count",
+      "importance": 0.0074
     },
     {
       "feature": "graph_nbr_cashout_ratio",
-      "importance": 0.006
+      "importance": 0.0073
+    },
+    {
+      "feature": "active_days_count",
+      "importance": 0.0067
+    },
+    {
+      "feature": "account_type_code",
+      "importance": 0.0063
     },
     {
       "feature": "graph_nbr_refund_ratio",
-      "importance": 0.0054
-    },
-    {
-      "feature": "out_amount_total",
-      "importance": 0.0052
+      "importance": 0.0044
     },
     {
       "feature": "night_tx_ratio",
-      "importance": 0.004
+      "importance": 0.0029
     },
     {
-      "feature": "graph_nbr_night_ratio",
-      "importance": 0.0038
+      "feature": "p2p_count",
+      "importance": 0.0025
+    },
+    {
+      "feature": "out_structuring_count",
+      "importance": 0.0024
     },
     {
       "feature": "in_amount_total",
-      "importance": 0.0034
+      "importance": 0.0022
     },
     {
-      "feature": "outflow_to_income_ratio",
-      "importance": 0.0033
+      "feature": "max_dormancy_gap_hours",
+      "importance": 0.0014
     }
   ],
-  "graphsage_loss_start": 1.1199,
-  "graphsage_loss_end": 0.0176
+  "graphsage_loss_start": 1.0634,
+  "graphsage_loss_end": 0.1009
 }

@@ -22,7 +22,7 @@ from fraudgraph.graph_engine import (
     detect_coordinated_rings,
     detect_directed_cycles,
 )
-from fraudgraph.models import GraphSAGEModel, UnsupervisedGraphAnomalyDetector
+from fraudgraph.models import GraphSAGEEnsemble, GraphSAGEModel, UnsupervisedGraphAnomalyDetector, graph_risk_diffusion
 
 
 class TestGraphAndGNN(unittest.TestCase):
@@ -172,6 +172,30 @@ class TestGraphAndGNN(unittest.TestCase):
         self.assertEqual(rings[0]["size"], 3)
         self.assertEqual(assigned[:3], ["DRING_001"] * 3)
         self.assertEqual(assigned[3:], [None] * 3)
+
+    def test_graphsage_ensemble_and_risk_diffusion(self) -> None:
+        rng = np.random.default_rng(19)
+        n = 30
+        x = np.vstack([rng.normal(1.5, 0.3, (8, 4)), rng.normal(-0.7, 0.4, (22, 4))])
+        y = np.array([1] * 8 + [0] * 22, dtype=int)
+        mat = np.zeros((n, n), dtype=np.float64)
+        mat[:8, :8] = 1.0
+        for i in range(8, n):
+            mat[i, (i + 1) % n] = mat[(i + 1) % n, i] = 1.0
+        np.fill_diagonal(mat, 0.0)
+        adj = sparse.csr_matrix(mat)
+        row_sums = np.asarray(adj.sum(axis=1)).ravel()
+        a_norm = sparse.diags(1.0 / np.maximum(row_sums, 1e-12), format="csr") @ adj
+
+        ens = GraphSAGEEnsemble(n_models=2, in_dim=4, hidden_dim=8, epochs=50, learning_rate=0.04, seed=19)
+        ens.fit(x, a_norm, y)
+        p = ens.predict_proba(x, a_norm)
+        self.assertEqual(p.shape, (n,))
+        self.assertGreater(float(p[:8].mean()), float(p[8:].mean()) + 0.35)
+
+        diff = graph_risk_diffusion(np.array([1.0] + [0.0] * (n - 1)), a_norm, alpha=0.4, steps=2)
+        self.assertGreater(diff[1], 0.0)
+        self.assertTrue(np.all((diff >= 0.0) & (diff <= 1.0)))
 
 
 if __name__ == "__main__":

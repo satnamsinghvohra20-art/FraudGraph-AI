@@ -1,4 +1,4 @@
-"""Graph ML models: Pure-NumPy/SciPy 2-layer GraphSAGE GNN, Unsupervised Anomaly Ensemble, and Baselines."""
+"""Graph ML models: Pure-NumPy/SciPy 2-layer GraphSAGE GNN, Bagged Ensemble, Risk Diffusion, and Baselines."""
 
 from __future__ import annotations
 
@@ -33,17 +33,19 @@ class GraphSAGEModel:
     Layer 1: h^(1) = Dropout(ReLU([x || A_norm x] W1 + b1))
     Layer 2: z     = [h^(1) || A_norm h^(1)] W2 + b2,   p = sigmoid(z)
 
-    Trained with class-imbalance-aware weighted binary cross-entropy, L2 weight decay,
-    and Adam optimizer using exact analytical backpropagation.
+    Trained with class-imbalance-aware weighted binary cross-entropy (with optional
+    label smoothing), L2 weight decay, gradient clipping, and Adam optimizer using
+    exact analytical backpropagation.
     """
 
     in_dim: int
     hidden_dim: int = 32
-    dropout: float = 0.15
-    learning_rate: float = 0.025
-    weight_decay: float = 0.001
-    epochs: int = 160
-    pos_weight_cap: float = 12.0
+    dropout: float = 0.20
+    learning_rate: float = 0.02
+    weight_decay: float = 0.005
+    epochs: int = 180
+    pos_weight_cap: float = 8.0
+    label_smoothing: float = 0.02
     seed: int = 42
 
     w1: np.ndarray = field(init=False)
@@ -54,7 +56,6 @@ class GraphSAGEModel:
 
     def __post_init__(self) -> None:
         rng = np.random.default_rng(self.seed)
-        # He initialization for ReLU layer 1 and Xavier for sigmoid head
         self.w1 = rng.normal(0.0, np.sqrt(2.0 / (2 * self.in_dim)), size=(2 * self.in_dim, self.hidden_dim))
         self.b1 = np.zeros(self.hidden_dim, dtype=np.float64)
         self.w2 = rng.normal(0.0, np.sqrt(1.0 / (2 * self.hidden_dim)), size=(2 * self.hidden_dim, 1))
@@ -104,6 +105,7 @@ class GraphSAGEModel:
         train_mask: np.ndarray,
         pos_weight: float = 1.0,
         drop_mask: np.ndarray | None = None,
+        label_smoothing: float = 0.0,
     ) -> tuple[float, dict[str, np.ndarray]]:
         """Compute weighted BCE + L2 loss and exact analytical gradients."""
         training = drop_mask is not None and self.dropout > 0.0
@@ -111,20 +113,19 @@ class GraphSAGEModel:
 
         mask_f = train_mask.astype(np.float64)
         denom = max(float(mask_f.sum()), 1.0)
-        y_f = y.astype(np.float64)
-        sample_w = np.where(y_f > 0.5, pos_weight, 1.0) * mask_f
+        y_raw = y.astype(np.float64)
+        y_f = y_raw * (1.0 - label_smoothing) + 0.5 * label_smoothing
+        sample_w = np.where(y_raw > 0.5, pos_weight, 1.0) * mask_f
 
         p_clip = np.clip(probs, 1e-12, 1.0 - 1e-12)
         bce = -(y_f * np.log(p_clip) + (1.0 - y_f) * np.log(1.0 - p_clip))
         reg = 0.5 * self.weight_decay * (np.sum(self.w1 * self.w1) + np.sum(self.w2 * self.w2))
         loss = float(np.sum(sample_w * bce) / denom + reg)
 
-        # Analytical gradient dL / d(logits)
         dlogits = (sample_w * (probs - y_f) / denom).reshape(-1, 1)
         gw2 = cache["cat1"].T @ dlogits + self.weight_decay * self.w2
         gb2 = dlogits.sum(axis=0)
 
-        # Backprop through concat([h1, A_norm @ h1])
         dcat1 = dlogits @ self.w2.T
         dh1_self = dcat1[:, : self.hidden_dim]
         dh1_agg = dcat1[:, self.hidden_dim :]
@@ -146,7 +147,7 @@ class GraphSAGEModel:
         y: np.ndarray,
         train_mask: np.ndarray | None = None,
     ) -> "GraphSAGEModel":
-        """Train GraphSAGE end-to-end with Adam on the training graph snapshot."""
+        """Train GraphSAGE end-to-end with Adam and cosine LR decay."""
         if train_mask is None:
             train_mask = np.ones(len(y), dtype=bool)
         n_pos = float(y[train_mask].sum())
@@ -173,11 +174,11 @@ class GraphSAGEModel:
                 train_mask=train_mask,
                 pos_weight=pos_weight,
                 drop_mask=drop_mask,
+                label_smoothing=self.label_smoothing,
             )
             self.loss_history.append(loss)
 
-            # Mild cosine LR decay for smooth convergence
-            lr_t = self.learning_rate * (0.25 + 0.75 * 0.5 * (1.0 + np.cos(np.pi * epoch / self.epochs)))
+            lr_t = self.learning_rate * (0.20 + 0.80 * 0.5 * (1.0 + np.cos(np.pi * epoch / self.epochs)))
             for name in ("w1", "b1", "w2", "b2"):
                 g = np.clip(grads[name], -5.0, 5.0)
                 m[name] = beta1 * m[name] + (1.0 - beta1) * g
@@ -192,6 +193,52 @@ class GraphSAGEModel:
         """Inductive inference on any normalized feature matrix and graph snapshot."""
         probs, _ = self._forward(x, a_norm, training=False)
         return probs
+
+
+class GraphSAGEEnsemble:
+    """Multi-seed bagged GraphSAGE ensemble for lower variance on imbalanced graphs."""
+
+    def __init__(self, n_models: int = 3, **kwargs: Any) -> None:
+        self.base_seed = int(kwargs.pop("seed", 42))
+        self.n_models = max(1, int(n_models))
+        self.kwargs = kwargs
+        self.models: list[GraphSAGEModel] = []
+        self.loss_history: list[float] = []
+
+    def fit(
+        self,
+        x: np.ndarray,
+        a_norm: sparse.csr_matrix,
+        y: np.ndarray,
+        train_mask: np.ndarray | None = None,
+    ) -> "GraphSAGEEnsemble":
+        self.models = []
+        histories = []
+        for idx in range(self.n_models):
+            model = GraphSAGEModel(seed=self.base_seed + idx * 101, **self.kwargs)
+            model.fit(x, a_norm, y, train_mask=train_mask)
+            self.models.append(model)
+            histories.append(model.loss_history)
+        self.loss_history = np.mean(np.array(histories), axis=0).tolist()
+        return self
+
+    def predict_proba(self, x: np.ndarray, a_norm: sparse.csr_matrix) -> np.ndarray:
+        preds = [m.predict_proba(x, a_norm) for m in self.models]
+        return np.mean(np.vstack(preds), axis=0)
+
+
+def graph_risk_diffusion(
+    seed_scores: np.ndarray,
+    a_norm: sparse.csr_matrix,
+    alpha: float = 0.35,
+    steps: int = 3,
+) -> np.ndarray:
+    """Diffuse calibrated node risk scores smoothly along strong graph edges (label propagation)."""
+    r = np.asarray(seed_scores, dtype=np.float64).copy()
+    base = r.copy()
+    for _ in range(max(1, steps)):
+        r = (1.0 - alpha) * base + alpha * (a_norm @ r)
+    return np.clip(r, 0.0, 1.0)
 
 
 class UnsupervisedGraphAnomalyDetector:
@@ -241,14 +288,14 @@ def fit_gbdt(x_train: np.ndarray, y_train: np.ndarray, seed: int = 42) -> HistGr
     """Fit class-weighted HistGradientBoosting classifier."""
     pos = max(float(y_train.sum()), 1.0)
     neg = float(len(y_train) - pos)
-    pos_w = min(neg / pos, 12.0)
+    pos_w = min(neg / pos, 10.0)
     sample_weight = np.where(y_train > 0.5, pos_w, 1.0)
     clf = HistGradientBoostingClassifier(
-        max_iter=180,
+        max_iter=200,
         learning_rate=0.05,
         max_depth=5,
-        min_samples_leaf=18,
-        l2_regularization=1.5,
+        min_samples_leaf=16,
+        l2_regularization=2.0,
         random_state=seed,
     )
     clf.fit(x_train, y_train, sample_weight=sample_weight)

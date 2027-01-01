@@ -1,23 +1,23 @@
 [
   {
     "ring_id": "DRING_001",
-    "member_count": 13,
-    "avg_risk_score": 86.27,
-    "max_risk_score": 96.02,
-    "internal_tx_edges": 14,
+    "member_count": 12,
+    "avg_risk_score": 81.48,
+    "max_risk_score": 91.71,
+    "internal_tx_edges": 13,
     "internal_infra_edges": 0,
-    "internal_volume_usd": 47476.13,
-    "density": 0.09,
+    "internal_volume_usd": 44617.55,
+    "density": 0.098,
     "dominant_reason_codes": [
       "HIGH_GNN_RISK_NEIGHBORHOOD",
-      "COLLUSIVE_REFUND_CYCLING",
       "DORMANT_BUST_OUT_SPIKE",
+      "COLLUSIVE_REFUND_CYCLING",
       "ANOMALOUS_GRAPH_TOPOLOGY"
     ],
     "members": [
       {
         "account_id": "ACC_00824",
-        "risk_score": 96.02,
+        "risk_score": 91.71,
         "risk_tier": "CRITICAL",
         "primary_signal": "SQL_Typology",
         "reason_codes": [
@@ -29,9 +29,9 @@
       },
       {
         "account_id": "ACC_00118",
-        "risk_score": 94.34,
+        "risk_score": 90.99,
         "risk_tier": "CRITICAL",
-        "primary_signal": "GraphSAGE_GNN",
+        "primary_signal": "GBDT_Graph",
         "reason_codes": [
           "CIRCULAR_CYCLE_DETECTED",
           "STRUCTURING_BELOW_THRESHOLD",
@@ -41,23 +41,10 @@
       },
       {
         "account_id": "ACC_01293",
-        "risk_score": 93.07,
+        "risk_score": 89.39,
         "risk_tier": "CRITICAL",
-        "primary_signal": "GraphSAGE_GNN",
+        "primary_signal": "GBDT_Graph",
         "reason_codes": [
-          "COLLUSIVE_REFUND_CYCLING",
-          "DORMANT_BUST_OUT_SPIKE",
-          "HIGH_GNN_RISK_NEIGHBORHOOD",
-          "ANOMALOUS_GRAPH_TOPOLOGY"
-        ]
-      },
-      {
-        "account_id": "ACC_00771",
-        "risk_score": 91.36,
-        "risk_tier": "CRITICAL",
-        "primary_signal": "GraphSAGE_GNN",
-        "reason_codes": [
-          "CIRCULAR_CYCLE_DETECTED",
           "COLLUSIVE_REFUND_CYCLING",
           "DORMANT_BUST_OUT_SPIKE",
           "HIGH_GNN_RISK_NEIGHBORHOOD",
@@ -66,9 +53,9 @@
       },
       {
         "account_id": "ACC_00417",
-        "risk_score": 90.71,
+        "risk_score": 86.12,
         "risk_tier": "CRITICAL",
-        "primary_signal": "GraphSAGE_GNN",
+        "primary_signal": "GBDT_Graph",
         "reason_codes": [
           "RAPID_PASS_THROUGH_MULE",
           "COLLUSIVE_REFUND_CYCLING",
@@ -77,22 +64,10 @@
         ]
       },
       {
-        "account_id": "ACC_00068",
-        "risk_score": 88.92,
-        "risk_tier": "CRITICAL",
-        "primary_signal": "GraphSAGE_GNN",
-        "reason_codes": [
-          "COLLUSIVE_REFUND_CYCLING",
-          "DORMANT_BUST_OUT_SPIKE",
-          "HIGH_GNN_RISK_NEIGHBORHOOD",
-          "ANOMALOUS_GRAPH_TOPOLOGY"
-        ]
-      },
-      {
         "account_id": "ACC_00033",
-        "risk_score": 88.8,
+        "risk_score": 85.03,
         "risk_tier": "CRITICAL",
-        "primary_signal": "GraphSAGE_GNN",
+        "primary_signal": "GBDT_Graph",
         "reason_codes": [
           "CIRCULAR_CYCLE_DETECTED",
           "COLLUSIVE_REFUND_CYCLING",
@@ -102,8 +77,33 @@
         ]
       },
       {
+        "account_id": "ACC_00771",
+        "risk_score": 84.49,
+        "risk_tier": "CRITICAL",
+        "primary_signal": "GBDT_Graph",
+        "reason_codes": [
+          "CIRCULAR_CYCLE_DETECTED",
+          "COLLUSIVE_REFUND_CYCLING",
+          "DORMANT_BUST_OUT_SPIKE",
+          "HIGH_GNN_RISK_NEIGHBORHOOD",
+          "ANOMALOUS_GRAPH_TOPOLOGY"
+        ]
+      },
+      {
+        "account_id": "ACC_00068",
+        "risk_score": 83.12,
+        "risk_tier": "CRITICAL",
+        "primary_signal": "GBDT_Graph",
+        "reason_codes": [
+          "COLLUSIVE_REFUND_CYCLING",
+          "DORMANT_BUST_OUT_SPIKE",
+          "HIGH_GNN_RISK_NEIGHBORHOOD",
+          "ANOMALOUS_GRAPH_TOPOLOGY"
+        ]
+      },
+      {
         "account_id": "ACC_00649",
-        "risk_score": 88.19,
+        "risk_score": 82.29,
         "risk_tier": "CRITICAL",
         "primary_signal": "GBDT_Graph",
         "reason_codes": [
@@ -114,23 +114,10 @@
       },
       {
         "account_id": "ACC_00999",
-        "risk_score": 85.76,
-        "risk_tier": "CRITICAL",
-        "primary_signal": "GraphSAGE_GNN",
+        "risk_score": 75.64,
+        "risk_tier": "HIGH",
+        "primary_signal": "GraphSAGE_3x",
         "reason_codes": [
-          "COLLUSIVE_REFUND_CYCLING",
-          "DORMANT_BUST_OUT_SPIKE",
-          "HIGH_GNN_RISK_NEIGHBORHOOD",
-          "ANOMALOUS_GRAPH_TOPOLOGY"
-        ]
-      },
-      {
-        "account_id": "ACC_00114",
-        "risk_score": 82.35,
-        "risk_tier": "CRITICAL",
-        "primary_signal": "GraphSAGE_GNN",
-        "reason_codes": [
-          "CIRCULAR_CYCLE_DETECTED",
           "COLLUSIVE_REFUND_CYCLING",
           "DORMANT_BUST_OUT_SPIKE",
           "HIGH_GNN_RISK_NEIGHBORHOOD",
@@ -139,9 +126,9 @@
       },
       {
         "account_id": "ACC_00137",
-        "risk_score": 80.06,
-        "risk_tier": "CRITICAL",
-        "primary_signal": "GraphSAGE_GNN",
+        "risk_score": 74.09,
+        "risk_tier": "HIGH",
+        "primary_signal": "GBDT_Graph",
         "reason_codes": [
           "CIRCULAR_CYCLE_DETECTED",
           "STRUCTURING_BELOW_THRESHOLD",
@@ -151,25 +138,26 @@
         ]
       },
       {
-        "account_id": "ACC_01398",
-        "risk_score": 78.16,
+        "account_id": "ACC_00114",
+        "risk_score": 70.08,
         "risk_tier": "HIGH",
-        "primary_signal": "GraphSAGE_GNN",
-        "reason_codes": [
-          "COLLUSIVE_REFUND_CYCLING",
-          "DORMANT_BUST_OUT_SPIKE",
-          "HIGH_GNN_RISK_NEIGHBORHOOD",
-          "NIGHT_INTL_VELOCITY"
-        ]
-      },
-      {
-        "account_id": "ACC_00176",
-        "risk_score": 63.82,
-        "risk_tier": "HIGH",
-        "primary_signal": "GraphSAGE_GNN",
+        "primary_signal": "GraphSAGE_3x",
         "reason_codes": [
           "CIRCULAR_CYCLE_DETECTED",
           "COLLUSIVE_REFUND_CYCLING",
+          "DORMANT_BUST_OUT_SPIKE",
+          "HIGH_GNN_RISK_NEIGHBORHOOD",
+          "ANOMALOUS_GRAPH_TOPOLOGY"
+        ]
+      },
+      {
+        "account_id": "ACC_01398",
+        "risk_score": 64.82,
+        "risk_tier": "HIGH",
+        "primary_signal": "GraphSAGE_3x",
+        "reason_codes": [
+          "COLLUSIVE_REFUND_CYCLING",
+          "DORMANT_BUST_OUT_SPIKE",
           "HIGH_GNN_RISK_NEIGHBORHOOD",
           "NIGHT_INTL_VELOCITY"
         ]
@@ -179,8 +167,8 @@
   {
     "ring_id": "DRING_002",
     "member_count": 11,
-    "avg_risk_score": 89.5,
-    "max_risk_score": 92.59,
+    "avg_risk_score": 84.06,
+    "max_risk_score": 89.57,
     "internal_tx_edges": 13,
     "internal_infra_edges": 0,
     "internal_volume_usd": 77386.82,
@@ -194,7 +182,7 @@
     "members": [
       {
         "account_id": "ACC_01046",
-        "risk_score": 92.59,
+        "risk_score": 89.57,
         "risk_tier": "CRITICAL",
         "primary_signal": "SQL_Typology",
         "reason_codes": [
@@ -206,19 +194,8 @@
         ]
       },
       {
-        "account_id": "ACC_01354",
-        "risk_score": 92.42,
-        "risk_tier": "CRITICAL",
-        "primary_signal": "GraphSAGE_GNN",
-        "reason_codes": [
-          "CIRCULAR_CYCLE_DETECTED",
-          "HIGH_GNN_RISK_NEIGHBORHOOD",
-          "ANOMALOUS_GRAPH_TOPOLOGY"
-        ]
-      },
-      {
         "account_id": "ACC_00063",
-        "risk_score": 92.15,
+        "risk_score": 87.98,
         "risk_tier": "CRITICAL",
         "primary_signal": "SQL_Typology",
         "reason_codes": [
@@ -228,10 +205,23 @@
         ]
       },
       {
-        "account_id": "ACC_01220",
-        "risk_score": 91.44,
+        "account_id": "ACC_00390",
+        "risk_score": 86.77,
         "risk_tier": "CRITICAL",
-        "primary_signal": "GraphSAGE_GNN",
+        "primary_signal": "GBDT_Graph",
+        "reason_codes": [
+          "CIRCULAR_CYCLE_DETECTED",
+          "COLLUSIVE_REFUND_CYCLING",
+          "DORMANT_BUST_OUT_SPIKE",
+          "HIGH_GNN_RISK_NEIGHBORHOOD",
+          "ANOMALOUS_GRAPH_TOPOLOGY"
+        ]
+      },
+      {
+        "account_id": "ACC_01220",
+        "risk_score": 86.04,
+        "risk_tier": "CRITICAL",
+        "primary_signal": "GBDT_Graph",
         "reason_codes": [
           "CIRCULAR_CYCLE_DETECTED",
           "COLLUSIVE_REFUND_CYCLING",
@@ -242,8 +232,32 @@
         ]
       },
       {
+        "account_id": "ACC_00220",
+        "risk_score": 85.91,
+        "risk_tier": "CRITICAL",
+        "primary_signal": "GBDT_Graph",
+        "reason_codes": [
+          "CIRCULAR_CYCLE_DETECTED",
+          "COLLUSIVE_REFUND_CYCLING",
+          "DORMANT_BUST_OUT_SPIKE",
+          "HIGH_GNN_RISK_NEIGHBORHOOD",
+          "ANOMALOUS_GRAPH_TOPOLOGY"
+        ]
+      },
+      {
+        "account_id": "ACC_01354",
+        "risk_score": 85.91,
+        "risk_tier": "CRITICAL",
+        "primary_signal": "GBDT_Graph",
+        "reason_codes": [
+          "CIRCULAR_CYCLE_DETECTED",
+          "HIGH_GNN_RISK_NEIGHBORHOOD",
+          "ANOMALOUS_GRAPH_TOPOLOGY"
+        ]
+      },
+      {
         "account_id": "ACC_00035",
-        "risk_score": 91.28,
+        "risk_score": 85.68,
         "risk_tier": "CRITICAL",
         "primary_signal": "SQL_Typology",
         "reason_codes": [
@@ -253,36 +267,10 @@
         ]
       },
       {
-        "account_id": "ACC_00220",
-        "risk_score": 90.73,
-        "risk_tier": "CRITICAL",
-        "primary_signal": "GraphSAGE_GNN",
-        "reason_codes": [
-          "CIRCULAR_CYCLE_DETECTED",
-          "COLLUSIVE_REFUND_CYCLING",
-          "DORMANT_BUST_OUT_SPIKE",
-          "HIGH_GNN_RISK_NEIGHBORHOOD",
-          "ANOMALOUS_GRAPH_TOPOLOGY"
-        ]
-      },
-      {
         "account_id": "ACC_00971",
-        "risk_score": 90.25,
+        "risk_score": 85.19,
         "risk_tier": "CRITICAL",
-        "primary_signal": "GraphSAGE_GNN",
-        "reason_codes": [
-          "CIRCULAR_CYCLE_DETECTED",
-          "COLLUSIVE_REFUND_CYCLING",
-          "DORMANT_BUST_OUT_SPIKE",
-          "HIGH_GNN_RISK_NEIGHBORHOOD",
-          "ANOMALOUS_GRAPH_TOPOLOGY"
-        ]
-      },
-      {
-        "account_id": "ACC_00390",
-        "risk_score": 89.49,
-        "risk_tier": "CRITICAL",
-        "primary_signal": "GraphSAGE_GNN",
+        "primary_signal": "GBDT_Graph",
         "reason_codes": [
           "CIRCULAR_CYCLE_DETECTED",
           "COLLUSIVE_REFUND_CYCLING",
@@ -293,9 +281,9 @@
       },
       {
         "account_id": "ACC_01072",
-        "risk_score": 88.37,
+        "risk_score": 83.95,
         "risk_tier": "CRITICAL",
-        "primary_signal": "GraphSAGE_GNN",
+        "primary_signal": "GBDT_Graph",
         "reason_codes": [
           "CIRCULAR_CYCLE_DETECTED",
           "RAPID_PASS_THROUGH_MULE",
@@ -306,8 +294,8 @@
       },
       {
         "account_id": "ACC_00087",
-        "risk_score": 83.56,
-        "risk_tier": "CRITICAL",
+        "risk_score": 76.68,
+        "risk_tier": "HIGH",
         "primary_signal": "SQL_Typology",
         "reason_codes": [
           "CIRCULAR_CYCLE_DETECTED",
@@ -317,9 +305,9 @@
       },
       {
         "account_id": "ACC_01009",
-        "risk_score": 82.19,
-        "risk_tier": "CRITICAL",
-        "primary_signal": "GraphSAGE_GNN",
+        "risk_score": 70.98,
+        "risk_tier": "HIGH",
+        "primary_signal": "GraphSAGE_3x",
         "reason_codes": [
           "CIRCULAR_CYCLE_DETECTED",
           "COLLUSIVE_REFUND_CYCLING",
@@ -332,8 +320,8 @@
   {
     "ring_id": "DRING_003",
     "member_count": 8,
-    "avg_risk_score": 96.05,
-    "max_risk_score": 99.56,
+    "avg_risk_score": 92.65,
+    "max_risk_score": 97.59,
     "internal_tx_edges": 17,
     "internal_infra_edges": 16,
     "internal_volume_usd": 81098.94,
@@ -347,25 +335,11 @@
     "members": [
       {
         "account_id": "ACC_00242",
-        "risk_score": 99.56,
+        "risk_score": 97.59,
         "risk_tier": "CRITICAL",
         "primary_signal": "SQL_Typology",
         "reason_codes": [
           "CIRCULAR_CYCLE_DETECTED",
-          "SHARED_EMULATOR_CLUSTER",
-          "DORMANT_BUST_OUT_SPIKE",
-          "HIGH_GNN_RISK_NEIGHBORHOOD",
-          "ANOMALOUS_GRAPH_TOPOLOGY"
-        ]
-      },
-      {
-        "account_id": "ACC_00271",
-        "risk_score": 99.36,
-        "risk_tier": "CRITICAL",
-        "primary_signal": "SQL_Typology",
-        "reason_codes": [
-          "CIRCULAR_CYCLE_DETECTED",
-          "RAPID_PASS_THROUGH_MULE",
           "SHARED_EMULATOR_CLUSTER",
           "DORMANT_BUST_OUT_SPIKE",
           "HIGH_GNN_RISK_NEIGHBORHOOD",
@@ -374,21 +348,7 @@
       },
       {
         "account_id": "ACC_00953",
-        "risk_score": 99.01,
-        "risk_tier": "CRITICAL",
-        "primary_signal": "SQL_Typology",
-        "reason_codes": [
-          "CIRCULAR_CYCLE_DETECTED",
-          "RAPID_PASS_THROUGH_MULE",
-          "SHARED_EMULATOR_CLUSTER",
-          "DORMANT_BUST_OUT_SPIKE",
-          "HIGH_GNN_RISK_NEIGHBORHOOD",
-          "ANOMALOUS_GRAPH_TOPOLOGY"
-        ]
-      },
-      {
-        "account_id": "ACC_00918",
-        "risk_score": 98.94,
+        "risk_score": 96.92,
         "risk_tier": "CRITICAL",
         "primary_signal": "SQL_Typology",
         "reason_codes": [
@@ -402,7 +362,7 @@
       },
       {
         "account_id": "ACC_00479",
-        "risk_score": 97.67,
+        "risk_score": 96.33,
         "risk_tier": "CRITICAL",
         "primary_signal": "SQL_Typology",
         "reason_codes": [
@@ -415,13 +375,28 @@
         ]
       },
       {
-        "account_id": "ACC_01349",
-        "risk_score": 97.03,
+        "account_id": "ACC_00918",
+        "risk_score": 95.84,
         "risk_tier": "CRITICAL",
-        "primary_signal": "GraphSAGE_GNN",
+        "primary_signal": "SQL_Typology",
         "reason_codes": [
           "CIRCULAR_CYCLE_DETECTED",
-          "STRUCTURING_BELOW_THRESHOLD",
+          "RAPID_PASS_THROUGH_MULE",
+          "SHARED_EMULATOR_CLUSTER",
+          "DORMANT_BUST_OUT_SPIKE",
+          "HIGH_GNN_RISK_NEIGHBORHOOD",
+          "ANOMALOUS_GRAPH_TOPOLOGY"
+        ]
+      },
+      {
+        "account_id": "ACC_00271",
+        "risk_score": 95.73,
+        "risk_tier": "CRITICAL",
+        "primary_signal": "SQL_Typology",
+        "reason_codes": [
+          "CIRCULAR_CYCLE_DETECTED",
+          "RAPID_PASS_THROUGH_MULE",
+          "SHARED_EMULATOR_CLUSTER",
           "DORMANT_BUST_OUT_SPIKE",
           "HIGH_GNN_RISK_NEIGHBORHOOD",
           "ANOMALOUS_GRAPH_TOPOLOGY"
@@ -429,7 +404,7 @@
       },
       {
         "account_id": "ACC_00601",
-        "risk_score": 96.83,
+        "risk_score": 94.72,
         "risk_tier": "CRITICAL",
         "primary_signal": "SQL_Typology",
         "reason_codes": [
@@ -441,10 +416,23 @@
         ]
       },
       {
+        "account_id": "ACC_01349",
+        "risk_score": 90.44,
+        "risk_tier": "CRITICAL",
+        "primary_signal": "GBDT_Graph",
+        "reason_codes": [
+          "CIRCULAR_CYCLE_DETECTED",
+          "STRUCTURING_BELOW_THRESHOLD",
+          "DORMANT_BUST_OUT_SPIKE",
+          "HIGH_GNN_RISK_NEIGHBORHOOD",
+          "ANOMALOUS_GRAPH_TOPOLOGY"
+        ]
+      },
+      {
         "account_id": "ACC_01591",
-        "risk_score": 79.99,
+        "risk_score": 73.64,
         "risk_tier": "HIGH",
-        "primary_signal": "GraphSAGE_GNN",
+        "primary_signal": "GBDT_Graph",
         "reason_codes": [
           "CIRCULAR_CYCLE_DETECTED",
           "STRUCTURING_BELOW_THRESHOLD",
@@ -457,23 +445,23 @@
   },
   {
     "ring_id": "DRING_004",
-    "member_count": 13,
-    "avg_risk_score": 77.55,
-    "max_risk_score": 96.77,
-    "internal_tx_edges": 14,
+    "member_count": 11,
+    "avg_risk_score": 75.79,
+    "max_risk_score": 94.8,
+    "internal_tx_edges": 12,
     "internal_infra_edges": 0,
-    "internal_volume_usd": 276259.19,
-    "density": 0.09,
+    "internal_volume_usd": 227641.69,
+    "density": 0.109,
     "dominant_reason_codes": [
-      "HIGH_GNN_RISK_NEIGHBORHOOD",
       "DORMANT_BUST_OUT_SPIKE",
+      "HIGH_GNN_RISK_NEIGHBORHOOD",
       "STRUCTURING_BELOW_THRESHOLD",
       "CIRCULAR_CYCLE_DETECTED"
     ],
     "members": [
       {
         "account_id": "ACC_01378",
-        "risk_score": 96.77,
+        "risk_score": 94.8,
         "risk_tier": "CRITICAL",
         "primary_signal": "SQL_Typology",
         "reason_codes": [
@@ -485,8 +473,8 @@
         ]
       },
       {
-        "account_id": "ACC_00557",
-        "risk_score": 93.1,
+        "account_id": "ACC_01174",
+        "risk_score": 86.97,
         "risk_tier": "CRITICAL",
         "primary_signal": "SQL_Typology",
         "reason_codes": [
@@ -496,32 +484,30 @@
         ]
       },
       {
-        "account_id": "ACC_01174",
-        "risk_score": 92.3,
+        "account_id": "ACC_00557",
+        "risk_score": 83.32,
         "risk_tier": "CRITICAL",
         "primary_signal": "SQL_Typology",
         "reason_codes": [
           "CIRCULAR_CYCLE_DETECTED",
-          "DORMANT_BUST_OUT_SPIKE",
-          "HIGH_GNN_RISK_NEIGHBORHOOD"
+          "DORMANT_BUST_OUT_SPIKE"
         ]
       },
       {
         "account_id": "ACC_00366",
-        "risk_score": 89.67,
-        "risk_tier": "CRITICAL",
+        "risk_score": 77.53,
+        "risk_tier": "HIGH",
         "primary_signal": "SQL_Typology",
         "reason_codes": [
           "CIRCULAR_CYCLE_DETECTED",
-          "DORMANT_BUST_OUT_SPIKE",
-          "HIGH_GNN_RISK_NEIGHBORHOOD"
+          "DORMANT_BUST_OUT_SPIKE"
         ]
       },
       {
         "account_id": "ACC_01514",
-        "risk_score": 81.69,
-        "risk_tier": "CRITICAL",
-        "primary_signal": "GraphSAGE_GNN",
+        "risk_score": 74.57,
+        "risk_tier": "HIGH",
+        "primary_signal": "GBDT_Graph",
         "reason_codes": [
           "CIRCULAR_CYCLE_DETECTED",
           "STRUCTURING_BELOW_THRESHOLD",
@@ -530,8 +516,19 @@
         ]
       },
       {
+        "account_id": "ACC_00551",
+        "risk_score": 72.17,
+        "risk_tier": "HIGH",
+        "primary_signal": "GBDT_Graph",
+        "reason_codes": [
+          "STRUCTURING_BELOW_THRESHOLD",
+          "DORMANT_BUST_OUT_SPIKE",
+          "HIGH_GNN_RISK_NEIGHBORHOOD"
+        ]
+      },
+      {
         "account_id": "ACC_01292",
-        "risk_score": 79.64,
+        "risk_score": 71.84,
         "risk_tier": "HIGH",
         "primary_signal": "GBDT_Graph",
         "reason_codes": [
@@ -540,21 +537,10 @@
         ]
       },
       {
-        "account_id": "ACC_00551",
-        "risk_score": 79.14,
-        "risk_tier": "HIGH",
-        "primary_signal": "GraphSAGE_GNN",
-        "reason_codes": [
-          "STRUCTURING_BELOW_THRESHOLD",
-          "DORMANT_BUST_OUT_SPIKE",
-          "HIGH_GNN_RISK_NEIGHBORHOOD"
-        ]
-      },
-      {
         "account_id": "ACC_00878",
-        "risk_score": 78.81,
+        "risk_score": 71.58,
         "risk_tier": "HIGH",
-        "primary_signal": "GraphSAGE_GNN",
+        "primary_signal": "GBDT_Graph",
         "reason_codes": [
           "STRUCTURING_BELOW_THRESHOLD",
           "DORMANT_BUST_OUT_SPIKE",
@@ -563,9 +549,9 @@
       },
       {
         "account_id": "ACC_00868",
-        "risk_score": 77.91,
+        "risk_score": 71.5,
         "risk_tier": "HIGH",
-        "primary_signal": "GraphSAGE_GNN",
+        "primary_signal": "GBDT_Graph",
         "reason_codes": [
           "STRUCTURING_BELOW_THRESHOLD",
           "DORMANT_BUST_OUT_SPIKE",
@@ -573,194 +559,108 @@
         ]
       },
       {
-        "account_id": "ACC_00161",
-        "risk_score": 72.83,
-        "risk_tier": "HIGH",
-        "primary_signal": "GraphSAGE_GNN",
-        "reason_codes": [
-          "CIRCULAR_CYCLE_DETECTED",
-          "STRUCTURING_BELOW_THRESHOLD",
-          "HIGH_GNN_RISK_NEIGHBORHOOD",
-          "ANOMALOUS_GRAPH_TOPOLOGY"
-        ]
-      },
-      {
         "account_id": "ACC_00519",
-        "risk_score": 61.82,
-        "risk_tier": "MEDIUM",
+        "risk_score": 64.8,
+        "risk_tier": "HIGH",
         "primary_signal": "GBDT_Graph",
         "reason_codes": [
           "CIRCULAR_CYCLE_DETECTED"
         ]
       },
       {
-        "account_id": "ACC_01166",
-        "risk_score": 61.64,
-        "risk_tier": "MEDIUM",
-        "primary_signal": "GraphSAGE_GNN",
+        "account_id": "ACC_00161",
+        "risk_score": 64.59,
+        "risk_tier": "HIGH",
+        "primary_signal": "Unsupervised_Graph",
         "reason_codes": [
-          "HIGH_GNN_RISK_NEIGHBORHOOD"
-        ]
-      },
-      {
-        "account_id": "ACC_00887",
-        "risk_score": 42.85,
-        "risk_tier": "MEDIUM",
-        "primary_signal": "GraphSAGE_GNN",
-        "reason_codes": [
-          "DORMANT_BUST_OUT_SPIKE",
-          "HIGH_GNN_RISK_NEIGHBORHOOD"
+          "CIRCULAR_CYCLE_DETECTED",
+          "STRUCTURING_BELOW_THRESHOLD",
+          "HIGH_GNN_RISK_NEIGHBORHOOD",
+          "ANOMALOUS_GRAPH_TOPOLOGY"
         ]
       }
     ]
   },
   {
     "ring_id": "DRING_005",
-    "member_count": 12,
-    "avg_risk_score": 76.07,
-    "max_risk_score": 97.22,
-    "internal_tx_edges": 12,
-    "internal_infra_edges": 1,
-    "internal_volume_usd": 173897.65,
-    "density": 0.091,
+    "member_count": 5,
+    "avg_risk_score": 94.85,
+    "max_risk_score": 96.19,
+    "internal_tx_edges": 10,
+    "internal_infra_edges": 10,
+    "internal_volume_usd": 41543.8,
+    "density": 0.5,
     "dominant_reason_codes": [
-      "HIGH_GNN_RISK_NEIGHBORHOOD",
+      "CIRCULAR_CYCLE_DETECTED",
+      "SHARED_EMULATOR_CLUSTER",
       "DORMANT_BUST_OUT_SPIKE",
-      "STRUCTURING_BELOW_THRESHOLD",
-      "CIRCULAR_CYCLE_DETECTED"
+      "HIGH_GNN_RISK_NEIGHBORHOOD"
     ],
     "members": [
       {
-        "account_id": "ACC_00267",
-        "risk_score": 97.22,
+        "account_id": "ACC_00593",
+        "risk_score": 96.19,
         "risk_tier": "CRITICAL",
         "primary_signal": "SQL_Typology",
         "reason_codes": [
           "CIRCULAR_CYCLE_DETECTED",
-          "STRUCTURING_BELOW_THRESHOLD",
           "RAPID_PASS_THROUGH_MULE",
+          "SHARED_EMULATOR_CLUSTER",
           "DORMANT_BUST_OUT_SPIKE",
           "HIGH_GNN_RISK_NEIGHBORHOOD",
           "ANOMALOUS_GRAPH_TOPOLOGY"
         ]
       },
       {
-        "account_id": "ACC_01029",
-        "risk_score": 96.6,
+        "account_id": "ACC_01213",
+        "risk_score": 95.85,
         "risk_tier": "CRITICAL",
         "primary_signal": "SQL_Typology",
         "reason_codes": [
-          "STRUCTURING_BELOW_THRESHOLD",
-          "RAPID_PASS_THROUGH_MULE",
+          "CIRCULAR_CYCLE_DETECTED",
+          "SHARED_EMULATOR_CLUSTER",
+          "DORMANT_BUST_OUT_SPIKE",
           "HIGH_GNN_RISK_NEIGHBORHOOD",
           "ANOMALOUS_GRAPH_TOPOLOGY"
         ]
       },
       {
-        "account_id": "ACC_00172",
-        "risk_score": 88.18,
+        "account_id": "ACC_00377",
+        "risk_score": 94.94,
         "risk_tier": "CRITICAL",
-        "primary_signal": "GraphSAGE_GNN",
+        "primary_signal": "SQL_Typology",
         "reason_codes": [
           "CIRCULAR_CYCLE_DETECTED",
-          "STRUCTURING_BELOW_THRESHOLD",
-          "RAPID_PASS_THROUGH_MULE",
-          "HIGH_GNN_RISK_NEIGHBORHOOD"
+          "SHARED_EMULATOR_CLUSTER",
+          "DORMANT_BUST_OUT_SPIKE",
+          "HIGH_GNN_RISK_NEIGHBORHOOD",
+          "ANOMALOUS_GRAPH_TOPOLOGY"
         ]
       },
       {
-        "account_id": "ACC_00984",
-        "risk_score": 80.47,
+        "account_id": "ACC_00769",
+        "risk_score": 94.63,
         "risk_tier": "CRITICAL",
-        "primary_signal": "GraphSAGE_GNN",
+        "primary_signal": "SQL_Typology",
         "reason_codes": [
           "CIRCULAR_CYCLE_DETECTED",
-          "STRUCTURING_BELOW_THRESHOLD",
+          "SHARED_EMULATOR_CLUSTER",
+          "DORMANT_BUST_OUT_SPIKE",
           "HIGH_GNN_RISK_NEIGHBORHOOD",
-          "NIGHT_INTL_VELOCITY"
+          "ANOMALOUS_GRAPH_TOPOLOGY"
         ]
       },
       {
-        "account_id": "ACC_01420",
-        "risk_score": 80.13,
+        "account_id": "ACC_00217",
+        "risk_score": 92.62,
         "risk_tier": "CRITICAL",
-        "primary_signal": "GraphSAGE_GNN",
+        "primary_signal": "SQL_Typology",
         "reason_codes": [
           "CIRCULAR_CYCLE_DETECTED",
-          "DORMANT_BUST_OUT_SPIKE",
-          "HIGH_GNN_RISK_NEIGHBORHOOD"
-        ]
-      },
-      {
-        "account_id": "ACC_01461",
-        "risk_score": 78.55,
-        "risk_tier": "HIGH",
-        "primary_signal": "GraphSAGE_GNN",
-        "reason_codes": [
-          "STRUCTURING_BELOW_THRESHOLD",
+          "SHARED_EMULATOR_CLUSTER",
           "DORMANT_BUST_OUT_SPIKE",
           "HIGH_GNN_RISK_NEIGHBORHOOD",
-          "NIGHT_INTL_VELOCITY"
-        ]
-      },
-      {
-        "account_id": "ACC_00064",
-        "risk_score": 77.6,
-        "risk_tier": "HIGH",
-        "primary_signal": "GraphSAGE_GNN",
-        "reason_codes": [
-          "STRUCTURING_BELOW_THRESHOLD",
-          "DORMANT_BUST_OUT_SPIKE",
-          "HIGH_GNN_RISK_NEIGHBORHOOD",
-          "NIGHT_INTL_VELOCITY"
-        ]
-      },
-      {
-        "account_id": "ACC_00237",
-        "risk_score": 77.37,
-        "risk_tier": "HIGH",
-        "primary_signal": "GBDT_Graph",
-        "reason_codes": [
-          "DORMANT_BUST_OUT_SPIKE",
-          "HIGH_GNN_RISK_NEIGHBORHOOD"
-        ]
-      },
-      {
-        "account_id": "ACC_01239",
-        "risk_score": 77.16,
-        "risk_tier": "HIGH",
-        "primary_signal": "GraphSAGE_GNN",
-        "reason_codes": [
-          "HIGH_GNN_RISK_NEIGHBORHOOD"
-        ]
-      },
-      {
-        "account_id": "ACC_01557",
-        "risk_score": 68.19,
-        "risk_tier": "HIGH",
-        "primary_signal": "GBDT_Graph",
-        "reason_codes": [
-          "RAPID_PASS_THROUGH_MULE",
-          "DORMANT_BUST_OUT_SPIKE",
-          "HIGH_GNN_RISK_NEIGHBORHOOD"
-        ]
-      },
-      {
-        "account_id": "ACC_00772",
-        "risk_score": 48.4,
-        "risk_tier": "MEDIUM",
-        "primary_signal": "GraphSAGE_GNN",
-        "reason_codes": [
-          "DORMANT_BUST_OUT_SPIKE"
-        ]
-      },
-      {
-        "account_id": "ACC_00013",
-        "risk_score": 42.93,
-        "risk_tier": "MEDIUM",
-        "primary_signal": "Unsupervised_Graph",
-        "reason_codes": [
-          "ELEVATED_BEHAVIORAL_SCORE"
+          "ANOMALOUS_GRAPH_TOPOLOGY"
         ]
       }
     ]
@@ -768,8 +668,8 @@
   {
     "ring_id": "DRING_006",
     "member_count": 5,
-    "avg_risk_score": 98.37,
-    "max_risk_score": 99.62,
+    "avg_risk_score": 94.74,
+    "max_risk_score": 96.42,
     "internal_tx_edges": 9,
     "internal_infra_edges": 10,
     "internal_volume_usd": 24107.53,
@@ -783,21 +683,7 @@
     "members": [
       {
         "account_id": "ACC_01021",
-        "risk_score": 99.62,
-        "risk_tier": "CRITICAL",
-        "primary_signal": "SQL_Typology",
-        "reason_codes": [
-          "CIRCULAR_CYCLE_DETECTED",
-          "SHARED_EMULATOR_CLUSTER",
-          "DORMANT_BUST_OUT_SPIKE",
-          "HIGH_GNN_RISK_NEIGHBORHOOD",
-          "ANOMALOUS_GRAPH_TOPOLOGY",
-          "NIGHT_INTL_VELOCITY"
-        ]
-      },
-      {
-        "account_id": "ACC_00750",
-        "risk_score": 98.59,
+        "risk_score": 96.42,
         "risk_tier": "CRITICAL",
         "primary_signal": "SQL_Typology",
         "reason_codes": [
@@ -811,7 +697,7 @@
       },
       {
         "account_id": "ACC_00657",
-        "risk_score": 98.37,
+        "risk_score": 95.33,
         "risk_tier": "CRITICAL",
         "primary_signal": "SQL_Typology",
         "reason_codes": [
@@ -823,8 +709,22 @@
         ]
       },
       {
+        "account_id": "ACC_00750",
+        "risk_score": 94.95,
+        "risk_tier": "CRITICAL",
+        "primary_signal": "SQL_Typology",
+        "reason_codes": [
+          "CIRCULAR_CYCLE_DETECTED",
+          "SHARED_EMULATOR_CLUSTER",
+          "DORMANT_BUST_OUT_SPIKE",
+          "HIGH_GNN_RISK_NEIGHBORHOOD",
+          "ANOMALOUS_GRAPH_TOPOLOGY",
+          "NIGHT_INTL_VELOCITY"
+        ]
+      },
+      {
         "account_id": "ACC_00439",
-        "risk_score": 97.91,
+        "risk_score": 94.8,
         "risk_tier": "CRITICAL",
         "primary_signal": "SQL_Typology",
         "reason_codes": [
@@ -838,7 +738,7 @@
       },
       {
         "account_id": "ACC_00873",
-        "risk_score": 97.38,
+        "risk_score": 92.2,
         "risk_tier": "CRITICAL",
         "primary_signal": "SQL_Typology",
         "reason_codes": [
@@ -854,92 +754,8 @@
   {
     "ring_id": "DRING_007",
     "member_count": 5,
-    "avg_risk_score": 97.92,
-    "max_risk_score": 98.85,
-    "internal_tx_edges": 10,
-    "internal_infra_edges": 10,
-    "internal_volume_usd": 41543.8,
-    "density": 0.5,
-    "dominant_reason_codes": [
-      "CIRCULAR_CYCLE_DETECTED",
-      "SHARED_EMULATOR_CLUSTER",
-      "DORMANT_BUST_OUT_SPIKE",
-      "HIGH_GNN_RISK_NEIGHBORHOOD"
-    ],
-    "members": [
-      {
-        "account_id": "ACC_00593",
-        "risk_score": 98.85,
-        "risk_tier": "CRITICAL",
-        "primary_signal": "SQL_Typology",
-        "reason_codes": [
-          "CIRCULAR_CYCLE_DETECTED",
-          "RAPID_PASS_THROUGH_MULE",
-          "SHARED_EMULATOR_CLUSTER",
-          "DORMANT_BUST_OUT_SPIKE",
-          "HIGH_GNN_RISK_NEIGHBORHOOD",
-          "ANOMALOUS_GRAPH_TOPOLOGY"
-        ]
-      },
-      {
-        "account_id": "ACC_00377",
-        "risk_score": 98.59,
-        "risk_tier": "CRITICAL",
-        "primary_signal": "SQL_Typology",
-        "reason_codes": [
-          "CIRCULAR_CYCLE_DETECTED",
-          "SHARED_EMULATOR_CLUSTER",
-          "DORMANT_BUST_OUT_SPIKE",
-          "HIGH_GNN_RISK_NEIGHBORHOOD",
-          "ANOMALOUS_GRAPH_TOPOLOGY"
-        ]
-      },
-      {
-        "account_id": "ACC_00769",
-        "risk_score": 97.51,
-        "risk_tier": "CRITICAL",
-        "primary_signal": "SQL_Typology",
-        "reason_codes": [
-          "CIRCULAR_CYCLE_DETECTED",
-          "SHARED_EMULATOR_CLUSTER",
-          "DORMANT_BUST_OUT_SPIKE",
-          "HIGH_GNN_RISK_NEIGHBORHOOD",
-          "ANOMALOUS_GRAPH_TOPOLOGY"
-        ]
-      },
-      {
-        "account_id": "ACC_01213",
-        "risk_score": 97.36,
-        "risk_tier": "CRITICAL",
-        "primary_signal": "SQL_Typology",
-        "reason_codes": [
-          "CIRCULAR_CYCLE_DETECTED",
-          "SHARED_EMULATOR_CLUSTER",
-          "DORMANT_BUST_OUT_SPIKE",
-          "HIGH_GNN_RISK_NEIGHBORHOOD",
-          "ANOMALOUS_GRAPH_TOPOLOGY"
-        ]
-      },
-      {
-        "account_id": "ACC_00217",
-        "risk_score": 97.3,
-        "risk_tier": "CRITICAL",
-        "primary_signal": "SQL_Typology",
-        "reason_codes": [
-          "CIRCULAR_CYCLE_DETECTED",
-          "SHARED_EMULATOR_CLUSTER",
-          "DORMANT_BUST_OUT_SPIKE",
-          "HIGH_GNN_RISK_NEIGHBORHOOD",
-          "ANOMALOUS_GRAPH_TOPOLOGY"
-        ]
-      }
-    ]
-  },
-  {
-    "ring_id": "DRING_008",
-    "member_count": 5,
-    "avg_risk_score": 97.35,
-    "max_risk_score": 99.24,
+    "avg_risk_score": 94.73,
+    "max_risk_score": 95.84,
     "internal_tx_edges": 8,
     "internal_infra_edges": 10,
     "internal_volume_usd": 62587.2,
@@ -953,7 +769,7 @@
     "members": [
       {
         "account_id": "ACC_01319",
-        "risk_score": 99.24,
+        "risk_score": 95.84,
         "risk_tier": "CRITICAL",
         "primary_signal": "SQL_Typology",
         "reason_codes": [
@@ -968,7 +784,7 @@
       },
       {
         "account_id": "ACC_01440",
-        "risk_score": 98.01,
+        "risk_score": 95.7,
         "risk_tier": "CRITICAL",
         "primary_signal": "SQL_Typology",
         "reason_codes": [
@@ -982,7 +798,7 @@
       },
       {
         "account_id": "ACC_01325",
-        "risk_score": 97.73,
+        "risk_score": 95.52,
         "risk_tier": "CRITICAL",
         "primary_signal": "SQL_Typology",
         "reason_codes": [
@@ -995,7 +811,7 @@
       },
       {
         "account_id": "ACC_00861",
-        "risk_score": 97.63,
+        "risk_score": 95.1,
         "risk_tier": "CRITICAL",
         "primary_signal": "SQL_Typology",
         "reason_codes": [
@@ -1010,7 +826,7 @@
       },
       {
         "account_id": "ACC_00776",
-        "risk_score": 94.17,
+        "risk_score": 91.51,
         "risk_tier": "CRITICAL",
         "primary_signal": "SQL_Typology",
         "reason_codes": [
@@ -1024,10 +840,214 @@
     ]
   },
   {
+    "ring_id": "DRING_008",
+    "member_count": 6,
+    "avg_risk_score": 85.93,
+    "max_risk_score": 91.0,
+    "internal_tx_edges": 12,
+    "internal_infra_edges": 15,
+    "internal_volume_usd": 29234.47,
+    "density": 0.4,
+    "dominant_reason_codes": [
+      "CIRCULAR_CYCLE_DETECTED",
+      "SHARED_EMULATOR_CLUSTER",
+      "DORMANT_BUST_OUT_SPIKE",
+      "ANOMALOUS_GRAPH_TOPOLOGY"
+    ],
+    "members": [
+      {
+        "account_id": "ACC_00759",
+        "risk_score": 91.0,
+        "risk_tier": "CRITICAL",
+        "primary_signal": "SQL_Typology",
+        "reason_codes": [
+          "CIRCULAR_CYCLE_DETECTED",
+          "SHARED_EMULATOR_CLUSTER",
+          "DORMANT_BUST_OUT_SPIKE",
+          "HIGH_GNN_RISK_NEIGHBORHOOD",
+          "ANOMALOUS_GRAPH_TOPOLOGY",
+          "NIGHT_INTL_VELOCITY"
+        ]
+      },
+      {
+        "account_id": "ACC_00196",
+        "risk_score": 90.91,
+        "risk_tier": "CRITICAL",
+        "primary_signal": "Unsupervised_Graph",
+        "reason_codes": [
+          "CIRCULAR_CYCLE_DETECTED",
+          "SHARED_EMULATOR_CLUSTER",
+          "DORMANT_BUST_OUT_SPIKE",
+          "HIGH_GNN_RISK_NEIGHBORHOOD",
+          "ANOMALOUS_GRAPH_TOPOLOGY",
+          "NIGHT_INTL_VELOCITY"
+        ]
+      },
+      {
+        "account_id": "ACC_00826",
+        "risk_score": 90.12,
+        "risk_tier": "CRITICAL",
+        "primary_signal": "SQL_Typology",
+        "reason_codes": [
+          "CIRCULAR_CYCLE_DETECTED",
+          "SHARED_EMULATOR_CLUSTER",
+          "DORMANT_BUST_OUT_SPIKE",
+          "HIGH_GNN_RISK_NEIGHBORHOOD",
+          "ANOMALOUS_GRAPH_TOPOLOGY",
+          "NIGHT_INTL_VELOCITY"
+        ]
+      },
+      {
+        "account_id": "ACC_00421",
+        "risk_score": 85.36,
+        "risk_tier": "CRITICAL",
+        "primary_signal": "SQL_Typology",
+        "reason_codes": [
+          "CIRCULAR_CYCLE_DETECTED",
+          "SHARED_EMULATOR_CLUSTER",
+          "DORMANT_BUST_OUT_SPIKE",
+          "ANOMALOUS_GRAPH_TOPOLOGY",
+          "NIGHT_INTL_VELOCITY"
+        ]
+      },
+      {
+        "account_id": "ACC_01202",
+        "risk_score": 80.51,
+        "risk_tier": "CRITICAL",
+        "primary_signal": "SQL_Typology",
+        "reason_codes": [
+          "CIRCULAR_CYCLE_DETECTED",
+          "SHARED_EMULATOR_CLUSTER",
+          "DORMANT_BUST_OUT_SPIKE",
+          "ANOMALOUS_GRAPH_TOPOLOGY",
+          "NIGHT_INTL_VELOCITY"
+        ]
+      },
+      {
+        "account_id": "ACC_00703",
+        "risk_score": 77.69,
+        "risk_tier": "HIGH",
+        "primary_signal": "SQL_Typology",
+        "reason_codes": [
+          "CIRCULAR_CYCLE_DETECTED",
+          "SHARED_EMULATOR_CLUSTER",
+          "DORMANT_BUST_OUT_SPIKE",
+          "ANOMALOUS_GRAPH_TOPOLOGY",
+          "NIGHT_INTL_VELOCITY"
+        ]
+      }
+    ]
+  },
+  {
     "ring_id": "DRING_009",
+    "member_count": 7,
+    "avg_risk_score": 78.37,
+    "max_risk_score": 86.54,
+    "internal_tx_edges": 14,
+    "internal_infra_edges": 21,
+    "internal_volume_usd": 53563.83,
+    "density": 0.333,
+    "dominant_reason_codes": [
+      "CIRCULAR_CYCLE_DETECTED",
+      "SHARED_EMULATOR_CLUSTER",
+      "ANOMALOUS_GRAPH_TOPOLOGY",
+      "DORMANT_BUST_OUT_SPIKE"
+    ],
+    "members": [
+      {
+        "account_id": "ACC_00507",
+        "risk_score": 86.54,
+        "risk_tier": "CRITICAL",
+        "primary_signal": "Unsupervised_Graph",
+        "reason_codes": [
+          "CIRCULAR_CYCLE_DETECTED",
+          "SHARED_EMULATOR_CLUSTER",
+          "HIGH_GNN_RISK_NEIGHBORHOOD",
+          "ANOMALOUS_GRAPH_TOPOLOGY"
+        ]
+      },
+      {
+        "account_id": "ACC_01135",
+        "risk_score": 86.34,
+        "risk_tier": "CRITICAL",
+        "primary_signal": "SQL_Typology",
+        "reason_codes": [
+          "CIRCULAR_CYCLE_DETECTED",
+          "SHARED_EMULATOR_CLUSTER",
+          "DORMANT_BUST_OUT_SPIKE",
+          "ANOMALOUS_GRAPH_TOPOLOGY"
+        ]
+      },
+      {
+        "account_id": "ACC_00722",
+        "risk_score": 85.94,
+        "risk_tier": "CRITICAL",
+        "primary_signal": "GBDT_Graph",
+        "reason_codes": [
+          "CIRCULAR_CYCLE_DETECTED",
+          "SHARED_EMULATOR_CLUSTER",
+          "HIGH_GNN_RISK_NEIGHBORHOOD",
+          "ANOMALOUS_GRAPH_TOPOLOGY"
+        ]
+      },
+      {
+        "account_id": "ACC_01369",
+        "risk_score": 83.79,
+        "risk_tier": "CRITICAL",
+        "primary_signal": "SQL_Typology",
+        "reason_codes": [
+          "CIRCULAR_CYCLE_DETECTED",
+          "RAPID_PASS_THROUGH_MULE",
+          "SHARED_EMULATOR_CLUSTER",
+          "DORMANT_BUST_OUT_SPIKE",
+          "HIGH_GNN_RISK_NEIGHBORHOOD",
+          "ANOMALOUS_GRAPH_TOPOLOGY"
+        ]
+      },
+      {
+        "account_id": "ACC_01276",
+        "risk_score": 70.5,
+        "risk_tier": "HIGH",
+        "primary_signal": "SQL_Typology",
+        "reason_codes": [
+          "CIRCULAR_CYCLE_DETECTED",
+          "RAPID_PASS_THROUGH_MULE",
+          "SHARED_EMULATOR_CLUSTER",
+          "DORMANT_BUST_OUT_SPIKE",
+          "ANOMALOUS_GRAPH_TOPOLOGY"
+        ]
+      },
+      {
+        "account_id": "ACC_00055",
+        "risk_score": 69.1,
+        "risk_tier": "HIGH",
+        "primary_signal": "SQL_Typology",
+        "reason_codes": [
+          "CIRCULAR_CYCLE_DETECTED",
+          "SHARED_EMULATOR_CLUSTER",
+          "DORMANT_BUST_OUT_SPIKE",
+          "ANOMALOUS_GRAPH_TOPOLOGY"
+        ]
+      },
+      {
+        "account_id": "ACC_00380",
+        "risk_score": 66.39,
+        "risk_tier": "HIGH",
+        "primary_signal": "SQL_Typology",
+        "reason_codes": [
+          "CIRCULAR_CYCLE_DETECTED",
+          "SHARED_EMULATOR_CLUSTER",
+          "DORMANT_BUST_OUT_SPIKE",
+          "ANOMALOUS_GRAPH_TOPOLOGY"
+        ]
+      }
+    ]
+  },
+  {
+    "ring_id": "DRING_010",
     "member_count": 8,
-    "avg_risk_score": 77.82,
-    "max_risk_score": 99.24,
+    "avg_risk_score": 72.99,
+    "max_risk_score": 96.3,
     "internal_tx_edges": 7,
     "internal_infra_edges": 0,
     "internal_volume_usd": 213673.14,
@@ -1041,7 +1061,7 @@
     "members": [
       {
         "account_id": "ACC_00517",
-        "risk_score": 99.24,
+        "risk_score": 96.3,
         "risk_tier": "CRITICAL",
         "primary_signal": "SQL_Typology",
         "reason_codes": [
@@ -1055,9 +1075,9 @@
       },
       {
         "account_id": "ACC_00938",
-        "risk_score": 84.12,
+        "risk_score": 80.33,
         "risk_tier": "CRITICAL",
-        "primary_signal": "GraphSAGE_GNN",
+        "primary_signal": "GBDT_Graph",
         "reason_codes": [
           "CIRCULAR_CYCLE_DETECTED",
           "STRUCTURING_BELOW_THRESHOLD",
@@ -1067,20 +1087,10 @@
         ]
       },
       {
-        "account_id": "ACC_01050",
-        "risk_score": 79.91,
-        "risk_tier": "HIGH",
-        "primary_signal": "GraphSAGE_GNN",
-        "reason_codes": [
-          "DORMANT_BUST_OUT_SPIKE",
-          "HIGH_GNN_RISK_NEIGHBORHOOD"
-        ]
-      },
-      {
         "account_id": "ACC_01385",
-        "risk_score": 79.14,
+        "risk_score": 73.66,
         "risk_tier": "HIGH",
-        "primary_signal": "GraphSAGE_GNN",
+        "primary_signal": "GBDT_Graph",
         "reason_codes": [
           "STRUCTURING_BELOW_THRESHOLD",
           "DORMANT_BUST_OUT_SPIKE",
@@ -1089,9 +1099,9 @@
       },
       {
         "account_id": "ACC_00227",
-        "risk_score": 78.94,
+        "risk_score": 72.84,
         "risk_tier": "HIGH",
-        "primary_signal": "GraphSAGE_GNN",
+        "primary_signal": "GBDT_Graph",
         "reason_codes": [
           "STRUCTURING_BELOW_THRESHOLD",
           "DORMANT_BUST_OUT_SPIKE",
@@ -1099,10 +1109,20 @@
         ]
       },
       {
-        "account_id": "ACC_01404",
-        "risk_score": 78.84,
+        "account_id": "ACC_01050",
+        "risk_score": 72.8,
         "risk_tier": "HIGH",
-        "primary_signal": "GraphSAGE_GNN",
+        "primary_signal": "GBDT_Graph",
+        "reason_codes": [
+          "DORMANT_BUST_OUT_SPIKE",
+          "HIGH_GNN_RISK_NEIGHBORHOOD"
+        ]
+      },
+      {
+        "account_id": "ACC_01404",
+        "risk_score": 72.29,
+        "risk_tier": "HIGH",
+        "primary_signal": "GBDT_Graph",
         "reason_codes": [
           "STRUCTURING_BELOW_THRESHOLD",
           "DORMANT_BUST_OUT_SPIKE",
@@ -1111,9 +1131,9 @@
       },
       {
         "account_id": "ACC_00563",
-        "risk_score": 78.38,
+        "risk_score": 69.92,
         "risk_tier": "HIGH",
-        "primary_signal": "GraphSAGE_GNN",
+        "primary_signal": "GBDT_Graph",
         "reason_codes": [
           "STRUCTURING_BELOW_THRESHOLD",
           "DORMANT_BUST_OUT_SPIKE",
@@ -1122,7 +1142,7 @@
       },
       {
         "account_id": "ACC_00389",
-        "risk_score": 43.97,
+        "risk_score": 45.77,
         "risk_tier": "MEDIUM",
         "primary_signal": "Unsupervised_Graph",
         "reason_codes": [
@@ -1134,10 +1154,10 @@
     ]
   },
   {
-    "ring_id": "DRING_010",
+    "ring_id": "DRING_011",
     "member_count": 8,
-    "avg_risk_score": 74.72,
-    "max_risk_score": 88.73,
+    "avg_risk_score": 72.9,
+    "max_risk_score": 83.78,
     "internal_tx_edges": 9,
     "internal_infra_edges": 0,
     "internal_volume_usd": 108684.27,
@@ -1151,9 +1171,9 @@
     "members": [
       {
         "account_id": "ACC_00399",
-        "risk_score": 88.73,
+        "risk_score": 83.78,
         "risk_tier": "CRITICAL",
-        "primary_signal": "GraphSAGE_GNN",
+        "primary_signal": "GBDT_Graph",
         "reason_codes": [
           "CIRCULAR_CYCLE_DETECTED",
           "STRUCTURING_BELOW_THRESHOLD",
@@ -1163,9 +1183,9 @@
       },
       {
         "account_id": "ACC_00808",
-        "risk_score": 86.93,
+        "risk_score": 83.49,
         "risk_tier": "CRITICAL",
-        "primary_signal": "GraphSAGE_GNN",
+        "primary_signal": "GBDT_Graph",
         "reason_codes": [
           "CIRCULAR_CYCLE_DETECTED",
           "STRUCTURING_BELOW_THRESHOLD",
@@ -1175,9 +1195,9 @@
       },
       {
         "account_id": "ACC_00596",
-        "risk_score": 86.76,
+        "risk_score": 81.47,
         "risk_tier": "CRITICAL",
-        "primary_signal": "GraphSAGE_GNN",
+        "primary_signal": "GBDT_Graph",
         "reason_codes": [
           "CIRCULAR_CYCLE_DETECTED",
           "STRUCTURING_BELOW_THRESHOLD",
@@ -1187,9 +1207,9 @@
       },
       {
         "account_id": "ACC_00049",
-        "risk_score": 86.31,
-        "risk_tier": "CRITICAL",
-        "primary_signal": "GraphSAGE_GNN",
+        "risk_score": 79.63,
+        "risk_tier": "HIGH",
+        "primary_signal": "GBDT_Graph",
         "reason_codes": [
           "CIRCULAR_CYCLE_DETECTED",
           "STRUCTURING_BELOW_THRESHOLD",
@@ -1199,7 +1219,7 @@
       },
       {
         "account_id": "ACC_00775",
-        "risk_score": 76.7,
+        "risk_score": 69.12,
         "risk_tier": "HIGH",
         "primary_signal": "GBDT_Graph",
         "reason_codes": [
@@ -1210,9 +1230,9 @@
       },
       {
         "account_id": "ACC_01204",
-        "risk_score": 75.9,
+        "risk_score": 68.38,
         "risk_tier": "HIGH",
-        "primary_signal": "GraphSAGE_GNN",
+        "primary_signal": "GraphSAGE_3x",
         "reason_codes": [
           "CIRCULAR_CYCLE_DETECTED",
           "STRUCTURING_BELOW_THRESHOLD",
@@ -1222,8 +1242,8 @@
       },
       {
         "account_id": "ACC_00946",
-        "risk_score": 53.79,
-        "risk_tier": "MEDIUM",
+        "risk_score": 67.29,
+        "risk_tier": "HIGH",
         "primary_signal": "GBDT_Graph",
         "reason_codes": [
           "ELEVATED_BEHAVIORAL_SCORE"
@@ -1231,7 +1251,7 @@
       },
       {
         "account_id": "ACC_01394",
-        "risk_score": 42.64,
+        "risk_score": 50.07,
         "risk_tier": "MEDIUM",
         "primary_signal": "GBDT_Graph",
         "reason_codes": [
@@ -1241,158 +1261,24 @@
     ]
   },
   {
-    "ring_id": "DRING_011",
-    "member_count": 7,
-    "avg_risk_score": 78.11,
-    "max_risk_score": 94.93,
-    "internal_tx_edges": 14,
-    "internal_infra_edges": 21,
-    "internal_volume_usd": 53563.83,
-    "density": 0.333,
-    "dominant_reason_codes": [
-      "CIRCULAR_CYCLE_DETECTED",
-      "SHARED_EMULATOR_CLUSTER",
-      "ANOMALOUS_GRAPH_TOPOLOGY",
-      "DORMANT_BUST_OUT_SPIKE"
-    ],
-    "members": [
-      {
-        "account_id": "ACC_01369",
-        "risk_score": 94.93,
-        "risk_tier": "CRITICAL",
-        "primary_signal": "SQL_Typology",
-        "reason_codes": [
-          "CIRCULAR_CYCLE_DETECTED",
-          "RAPID_PASS_THROUGH_MULE",
-          "SHARED_EMULATOR_CLUSTER",
-          "DORMANT_BUST_OUT_SPIKE",
-          "HIGH_GNN_RISK_NEIGHBORHOOD",
-          "ANOMALOUS_GRAPH_TOPOLOGY"
-        ]
-      },
-      {
-        "account_id": "ACC_00507",
-        "risk_score": 93.16,
-        "risk_tier": "CRITICAL",
-        "primary_signal": "Unsupervised_Graph",
-        "reason_codes": [
-          "CIRCULAR_CYCLE_DETECTED",
-          "SHARED_EMULATOR_CLUSTER",
-          "HIGH_GNN_RISK_NEIGHBORHOOD",
-          "ANOMALOUS_GRAPH_TOPOLOGY"
-        ]
-      },
-      {
-        "account_id": "ACC_00722",
-        "risk_score": 90.96,
-        "risk_tier": "CRITICAL",
-        "primary_signal": "GraphSAGE_GNN",
-        "reason_codes": [
-          "CIRCULAR_CYCLE_DETECTED",
-          "SHARED_EMULATOR_CLUSTER",
-          "HIGH_GNN_RISK_NEIGHBORHOOD",
-          "ANOMALOUS_GRAPH_TOPOLOGY"
-        ]
-      },
-      {
-        "account_id": "ACC_01135",
-        "risk_score": 82.47,
-        "risk_tier": "CRITICAL",
-        "primary_signal": "SQL_Typology",
-        "reason_codes": [
-          "CIRCULAR_CYCLE_DETECTED",
-          "SHARED_EMULATOR_CLUSTER",
-          "DORMANT_BUST_OUT_SPIKE",
-          "ANOMALOUS_GRAPH_TOPOLOGY"
-        ]
-      },
-      {
-        "account_id": "ACC_00055",
-        "risk_score": 74.65,
-        "risk_tier": "HIGH",
-        "primary_signal": "SQL_Typology",
-        "reason_codes": [
-          "CIRCULAR_CYCLE_DETECTED",
-          "SHARED_EMULATOR_CLUSTER",
-          "DORMANT_BUST_OUT_SPIKE",
-          "HIGH_GNN_RISK_NEIGHBORHOOD",
-          "ANOMALOUS_GRAPH_TOPOLOGY"
-        ]
-      },
-      {
-        "account_id": "ACC_01276",
-        "risk_score": 58.49,
-        "risk_tier": "MEDIUM",
-        "primary_signal": "SQL_Typology",
-        "reason_codes": [
-          "CIRCULAR_CYCLE_DETECTED",
-          "RAPID_PASS_THROUGH_MULE",
-          "SHARED_EMULATOR_CLUSTER",
-          "DORMANT_BUST_OUT_SPIKE",
-          "ANOMALOUS_GRAPH_TOPOLOGY"
-        ]
-      },
-      {
-        "account_id": "ACC_00380",
-        "risk_score": 52.14,
-        "risk_tier": "MEDIUM",
-        "primary_signal": "SQL_Typology",
-        "reason_codes": [
-          "CIRCULAR_CYCLE_DETECTED",
-          "SHARED_EMULATOR_CLUSTER",
-          "DORMANT_BUST_OUT_SPIKE",
-          "ANOMALOUS_GRAPH_TOPOLOGY"
-        ]
-      }
-    ]
-  },
-  {
     "ring_id": "DRING_012",
     "member_count": 5,
-    "avg_risk_score": 90.03,
-    "max_risk_score": 98.97,
+    "avg_risk_score": 86.25,
+    "max_risk_score": 97.92,
     "internal_tx_edges": 8,
     "internal_infra_edges": 6,
     "internal_volume_usd": 104575.36,
     "density": 0.4,
     "dominant_reason_codes": [
-      "HIGH_GNN_RISK_NEIGHBORHOOD",
       "CIRCULAR_CYCLE_DETECTED",
       "SHARED_EMULATOR_CLUSTER",
-      "DORMANT_BUST_OUT_SPIKE"
+      "DORMANT_BUST_OUT_SPIKE",
+      "HIGH_GNN_RISK_NEIGHBORHOOD"
     ],
     "members": [
       {
         "account_id": "ACC_00419",
-        "risk_score": 98.97,
-        "risk_tier": "CRITICAL",
-        "primary_signal": "SQL_Typology",
-        "reason_codes": [
-          "CIRCULAR_CYCLE_DETECTED",
-          "SHARED_EMULATOR_CLUSTER",
-          "DORMANT_BUST_OUT_SPIKE",
-          "HIGH_GNN_RISK_NEIGHBORHOOD",
-          "ANOMALOUS_GRAPH_TOPOLOGY",
-          "NIGHT_INTL_VELOCITY"
-        ]
-      },
-      {
-        "account_id": "ACC_00990",
-        "risk_score": 97.7,
-        "risk_tier": "CRITICAL",
-        "primary_signal": "SQL_Typology",
-        "reason_codes": [
-          "CIRCULAR_CYCLE_DETECTED",
-          "SHARED_EMULATOR_CLUSTER",
-          "DORMANT_BUST_OUT_SPIKE",
-          "HIGH_GNN_RISK_NEIGHBORHOOD",
-          "ANOMALOUS_GRAPH_TOPOLOGY",
-          "NIGHT_INTL_VELOCITY"
-        ]
-      },
-      {
-        "account_id": "ACC_00869",
-        "risk_score": 97.08,
+        "risk_score": 97.92,
         "risk_tier": "CRITICAL",
         "primary_signal": "SQL_Typology",
         "reason_codes": [
@@ -1406,7 +1292,35 @@
       },
       {
         "account_id": "ACC_00057",
-        "risk_score": 96.6,
+        "risk_score": 96.04,
+        "risk_tier": "CRITICAL",
+        "primary_signal": "SQL_Typology",
+        "reason_codes": [
+          "CIRCULAR_CYCLE_DETECTED",
+          "SHARED_EMULATOR_CLUSTER",
+          "DORMANT_BUST_OUT_SPIKE",
+          "HIGH_GNN_RISK_NEIGHBORHOOD",
+          "ANOMALOUS_GRAPH_TOPOLOGY",
+          "NIGHT_INTL_VELOCITY"
+        ]
+      },
+      {
+        "account_id": "ACC_00990",
+        "risk_score": 95.72,
+        "risk_tier": "CRITICAL",
+        "primary_signal": "SQL_Typology",
+        "reason_codes": [
+          "CIRCULAR_CYCLE_DETECTED",
+          "SHARED_EMULATOR_CLUSTER",
+          "DORMANT_BUST_OUT_SPIKE",
+          "HIGH_GNN_RISK_NEIGHBORHOOD",
+          "ANOMALOUS_GRAPH_TOPOLOGY",
+          "NIGHT_INTL_VELOCITY"
+        ]
+      },
+      {
+        "account_id": "ACC_00869",
+        "risk_score": 94.96,
         "risk_tier": "CRITICAL",
         "primary_signal": "SQL_Typology",
         "reason_codes": [
@@ -1420,11 +1334,241 @@
       },
       {
         "account_id": "ACC_00245",
-        "risk_score": 59.82,
+        "risk_score": 46.59,
         "risk_tier": "MEDIUM",
-        "primary_signal": "GraphSAGE_GNN",
+        "primary_signal": "GBDT_Graph",
         "reason_codes": [
+          "ELEVATED_BEHAVIORAL_SCORE"
+        ]
+      }
+    ]
+  },
+  {
+    "ring_id": "DRING_013",
+    "member_count": 4,
+    "avg_risk_score": 91.57,
+    "max_risk_score": 93.42,
+    "internal_tx_edges": 5,
+    "internal_infra_edges": 0,
+    "internal_volume_usd": 91488.33,
+    "density": 0.417,
+    "dominant_reason_codes": [
+      "CIRCULAR_CYCLE_DETECTED",
+      "STRUCTURING_BELOW_THRESHOLD",
+      "DORMANT_BUST_OUT_SPIKE",
+      "HIGH_GNN_RISK_NEIGHBORHOOD"
+    ],
+    "members": [
+      {
+        "account_id": "ACC_00301",
+        "risk_score": 93.42,
+        "risk_tier": "CRITICAL",
+        "primary_signal": "SQL_Typology",
+        "reason_codes": [
+          "CIRCULAR_CYCLE_DETECTED",
+          "STRUCTURING_BELOW_THRESHOLD",
+          "DORMANT_BUST_OUT_SPIKE",
+          "HIGH_GNN_RISK_NEIGHBORHOOD",
+          "ANOMALOUS_GRAPH_TOPOLOGY"
+        ]
+      },
+      {
+        "account_id": "ACC_00426",
+        "risk_score": 91.6,
+        "risk_tier": "CRITICAL",
+        "primary_signal": "SQL_Typology",
+        "reason_codes": [
+          "CIRCULAR_CYCLE_DETECTED",
+          "STRUCTURING_BELOW_THRESHOLD",
+          "DORMANT_BUST_OUT_SPIKE",
           "HIGH_GNN_RISK_NEIGHBORHOOD"
+        ]
+      },
+      {
+        "account_id": "ACC_01475",
+        "risk_score": 90.63,
+        "risk_tier": "CRITICAL",
+        "primary_signal": "SQL_Typology",
+        "reason_codes": [
+          "CIRCULAR_CYCLE_DETECTED",
+          "STRUCTURING_BELOW_THRESHOLD",
+          "DORMANT_BUST_OUT_SPIKE",
+          "HIGH_GNN_RISK_NEIGHBORHOOD"
+        ]
+      },
+      {
+        "account_id": "ACC_01268",
+        "risk_score": 90.62,
+        "risk_tier": "CRITICAL",
+        "primary_signal": "SQL_Typology",
+        "reason_codes": [
+          "CIRCULAR_CYCLE_DETECTED",
+          "STRUCTURING_BELOW_THRESHOLD",
+          "DORMANT_BUST_OUT_SPIKE",
+          "HIGH_GNN_RISK_NEIGHBORHOOD"
+        ]
+      }
+    ]
+  },
+  {
+    "ring_id": "DRING_014",
+    "member_count": 6,
+    "avg_risk_score": 73.36,
+    "max_risk_score": 81.81,
+    "internal_tx_edges": 6,
+    "internal_infra_edges": 0,
+    "internal_volume_usd": 131604.57,
+    "density": 0.2,
+    "dominant_reason_codes": [
+      "CIRCULAR_CYCLE_DETECTED",
+      "HIGH_GNN_RISK_NEIGHBORHOOD",
+      "STRUCTURING_BELOW_THRESHOLD",
+      "DORMANT_BUST_OUT_SPIKE"
+    ],
+    "members": [
+      {
+        "account_id": "ACC_00573",
+        "risk_score": 81.81,
+        "risk_tier": "CRITICAL",
+        "primary_signal": "GBDT_Graph",
+        "reason_codes": [
+          "CIRCULAR_CYCLE_DETECTED",
+          "STRUCTURING_BELOW_THRESHOLD",
+          "DORMANT_BUST_OUT_SPIKE",
+          "HIGH_GNN_RISK_NEIGHBORHOOD"
+        ]
+      },
+      {
+        "account_id": "ACC_00922",
+        "risk_score": 81.51,
+        "risk_tier": "CRITICAL",
+        "primary_signal": "GBDT_Graph",
+        "reason_codes": [
+          "CIRCULAR_CYCLE_DETECTED",
+          "STRUCTURING_BELOW_THRESHOLD",
+          "RAPID_PASS_THROUGH_MULE",
+          "DORMANT_BUST_OUT_SPIKE",
+          "HIGH_GNN_RISK_NEIGHBORHOOD"
+        ]
+      },
+      {
+        "account_id": "ACC_01237",
+        "risk_score": 80.88,
+        "risk_tier": "CRITICAL",
+        "primary_signal": "GBDT_Graph",
+        "reason_codes": [
+          "CIRCULAR_CYCLE_DETECTED",
+          "STRUCTURING_BELOW_THRESHOLD",
+          "HIGH_GNN_RISK_NEIGHBORHOOD"
+        ]
+      },
+      {
+        "account_id": "ACC_00836",
+        "risk_score": 71.15,
+        "risk_tier": "HIGH",
+        "primary_signal": "GBDT_Graph",
+        "reason_codes": [
+          "CIRCULAR_CYCLE_DETECTED",
+          "RAPID_PASS_THROUGH_MULE",
+          "HIGH_GNN_RISK_NEIGHBORHOOD"
+        ]
+      },
+      {
+        "account_id": "ACC_00695",
+        "risk_score": 70.42,
+        "risk_tier": "HIGH",
+        "primary_signal": "GBDT_Graph",
+        "reason_codes": [
+          "CIRCULAR_CYCLE_DETECTED",
+          "HIGH_GNN_RISK_NEIGHBORHOOD"
+        ]
+      },
+      {
+        "account_id": "ACC_01162",
+        "risk_score": 54.39,
+        "risk_tier": "MEDIUM",
+        "primary_signal": "GBDT_Graph",
+        "reason_codes": [
+          "CIRCULAR_CYCLE_DETECTED"
+        ]
+      }
+    ]
+  },
+  {
+    "ring_id": "DRING_015",
+    "member_count": 5,
+    "avg_risk_score": 79.29,
+    "max_risk_score": 94.87,
+    "internal_tx_edges": 4,
+    "internal_infra_edges": 0,
+    "internal_volume_usd": 78098.13,
+    "density": 0.2,
+    "dominant_reason_codes": [
+      "HIGH_GNN_RISK_NEIGHBORHOOD",
+      "CIRCULAR_CYCLE_DETECTED",
+      "STRUCTURING_BELOW_THRESHOLD",
+      "DORMANT_BUST_OUT_SPIKE"
+    ],
+    "members": [
+      {
+        "account_id": "ACC_00267",
+        "risk_score": 94.87,
+        "risk_tier": "CRITICAL",
+        "primary_signal": "SQL_Typology",
+        "reason_codes": [
+          "CIRCULAR_CYCLE_DETECTED",
+          "STRUCTURING_BELOW_THRESHOLD",
+          "RAPID_PASS_THROUGH_MULE",
+          "DORMANT_BUST_OUT_SPIKE",
+          "HIGH_GNN_RISK_NEIGHBORHOOD",
+          "ANOMALOUS_GRAPH_TOPOLOGY"
+        ]
+      },
+      {
+        "account_id": "ACC_00172",
+        "risk_score": 82.27,
+        "risk_tier": "CRITICAL",
+        "primary_signal": "GBDT_Graph",
+        "reason_codes": [
+          "CIRCULAR_CYCLE_DETECTED",
+          "STRUCTURING_BELOW_THRESHOLD",
+          "RAPID_PASS_THROUGH_MULE",
+          "HIGH_GNN_RISK_NEIGHBORHOOD"
+        ]
+      },
+      {
+        "account_id": "ACC_00984",
+        "risk_score": 75.12,
+        "risk_tier": "HIGH",
+        "primary_signal": "GBDT_Graph",
+        "reason_codes": [
+          "CIRCULAR_CYCLE_DETECTED",
+          "STRUCTURING_BELOW_THRESHOLD",
+          "HIGH_GNN_RISK_NEIGHBORHOOD",
+          "NIGHT_INTL_VELOCITY"
+        ]
+      },
+      {
+        "account_id": "ACC_01420",
+        "risk_score": 72.95,
+        "risk_tier": "HIGH",
+        "primary_signal": "GBDT_Graph",
+        "reason_codes": [
+          "CIRCULAR_CYCLE_DETECTED",
+          "DORMANT_BUST_OUT_SPIKE",
+          "HIGH_GNN_RISK_NEIGHBORHOOD"
+        ]
+      },
+      {
+        "account_id": "ACC_01461",
+        "risk_score": 71.23,
+        "risk_tier": "HIGH",
+        "primary_signal": "GBDT_Graph",
+        "reason_codes": [
+          "STRUCTURING_BELOW_THRESHOLD",
+          "DORMANT_BUST_OUT_SPIKE",
+          "HIGH_GNN_RISK_NEIGHBORHOOD",
+          "NIGHT_INTL_VELOCITY"
         ]
       }
     ]

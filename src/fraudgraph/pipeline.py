@@ -245,12 +245,16 @@ def _write_sar_exports(
             "members": members_info,
         }
         packets.append(pkt)
+        top_accounts = ", ".join(
+            f"`{member['account_id']}` ({member['risk_score']:.1f})"
+            for member in members_info[:5]
+        )
         md_lines.extend(
             [
                 f"### {pkt['ring_id']} — {pkt['member_count']} Accounts | Max Risk {pkt['max_risk_score']:.1f}/100 | Internal Volume ${pkt['internal_volume_usd']:,.2f}",
                 f"- **Edges:** {pkt['internal_tx_edges']} transaction edges, {pkt['internal_infra_edges']} shared-device/IP links (density `{pkt['density']:.3f}`)",
                 f"- **Primary Indicators:** {', '.join(f'`{c}`' for c in dominant_reasons)}",
-                f"- **Top Accounts:** {', '.join(f'`{m['account_id']}` ({m['risk_score']:.1f})' for m in members_info[:5])}",
+                f"- **Top Accounts:** {top_accounts}",
                 "",
             ]
         )

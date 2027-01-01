@@ -1,4 +1,7 @@
 from __future__ import annotations
+from typing import BinaryIO
+
+import numpy as np
 import pandas as pd
 import networkx as nx
 from sklearn.ensemble import IsolationForest
@@ -6,15 +9,31 @@ from sklearn.preprocessing import StandardScaler
 
 REQUIRED = {"transaction_id", "source_account", "destination_account", "amount", "timestamp"}
 
+IDENTIFIERS = ("transaction_id", "source_account", "destination_account")
+MAX_BYTES = 10 * 1024 * 1024
+
+
+def read_transactions(stream: BinaryIO) -> pd.DataFrame:
+    """Keep account codes such as 001 and NA intact across both interfaces."""
+    frame = pd.read_csv(stream, dtype=str, keep_default_na=False)
+    return validate_transactions(frame)
+
+
 def validate_transactions(frame: pd.DataFrame) -> pd.DataFrame:
     missing = REQUIRED - set(frame.columns)
     if missing:
         raise ValueError(f"Missing required columns: {', '.join(sorted(missing))}")
+    if frame.empty:
+        raise ValueError("CSV must contain at least one transaction")
     df = frame.copy()
+    for column in IDENTIFIERS:
+        df[column] = df[column].astype("string").str.strip().replace("", pd.NA)
     df["amount"] = pd.to_numeric(df["amount"], errors="coerce")
-    df["timestamp"] = pd.to_datetime(df["timestamp"], errors="coerce", utc=True)
+    df["timestamp"] = pd.to_datetime(df["timestamp"], errors="coerce", utc=True, format="mixed")
     if df[list(REQUIRED)].isnull().any().any():
         raise ValueError("Required fields contain missing or invalid values")
+    if not np.isfinite(df["amount"]).all():
+        raise ValueError("Amounts must be finite")
     if (df["amount"] < 0).any():
         raise ValueError("Transaction amounts cannot be negative")
     if df["transaction_id"].duplicated().any():
@@ -44,9 +63,8 @@ def score_transactions(df: pd.DataFrame, contamination: float = 0.08) -> pd.Data
     graph = build_graph(df)
     out_degree = dict(graph.out_degree())
     in_degree = dict(graph.in_degree())
-    import numpy as np
     features = pd.DataFrame({
-        "log_amount": (df["amount"] + 1).map(np.log),
+        "log_amount": np.log1p(df["amount"].astype(float)),
         "source_out_degree": df["source_account"].map(out_degree).fillna(0),
         "destination_in_degree": df["destination_account"].map(in_degree).fillna(0),
     })
@@ -67,8 +85,7 @@ def score_transactions(df: pd.DataFrame, contamination: float = 0.08) -> pd.Data
 
 def network_summary(df: pd.DataFrame) -> dict:
     graph = build_graph(validate_transactions(df))
-    undirected = graph.to_undirected()
-    components = sorted((sorted(c) for c in nx.connected_components(undirected)), key=len, reverse=True)
+    components = sorted((sorted(c) for c in nx.weakly_connected_components(graph)), key=len, reverse=True)
     return {
         "accounts": graph.number_of_nodes(),
         "directed_relationships": graph.number_of_edges(),

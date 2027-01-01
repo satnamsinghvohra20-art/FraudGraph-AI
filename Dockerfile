@@ -6,13 +6,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-COPY requirements.txt pyproject.toml README.md LICENSE ./
+COPY requirements.txt requirements-full.txt pyproject.toml README.md LICENSE ./
 COPY configs ./configs
 COPY sql ./sql
 COPY src ./src
 
 RUN pip install --no-cache-dir --upgrade pip \
- && pip install --no-cache-dir -r requirements.txt uvicorn>=0.27 \
+ && pip install --no-cache-dir -r requirements-full.txt \
  && pip install --no-cache-dir --no-build-isolation -e .
 
 # Pre-build SQLite warehouse, metrics, SAR packets, figures, and web console for fast cold start

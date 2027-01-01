@@ -230,3 +230,58 @@ def save_alerts_and_run(
     if run_records:
         pd.DataFrame(run_records).to_sql("model_runs", conn, if_exists="append", index=False)
     conn.commit()
+
+
+_FORBIDDEN_SQL_RE = re.compile(
+    r"\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|REPLACE|ATTACH|DETACH|PRAGMA|VACUUM|REINDEX|TRUNCATE|GRANT|REVOKE)\b",
+    re.IGNORECASE,
+)
+
+
+def execute_safe_sql(
+    conn: sqlite3.Connection,
+    sql_query: str,
+    params: dict[str, Any] | None = None,
+    limit: int = 100,
+) -> dict[str, Any]:
+    """Execute a strictly read-only SELECT / WITH query against SQLite."""
+    cleaned = sql_query.strip()
+    # Strip trailing semicolon only
+    if cleaned.endswith(";"):
+        cleaned = cleaned[:-1].strip()
+    if not cleaned:
+        raise ValueError("SQL query cannot be empty.")
+    if ";" in cleaned:
+        raise ValueError("Only a single read-only SQL statement is permitted.")
+    # Strip SQL comments before keyword inspection
+    no_comments = re.sub(r"--[^\n]*", " ", cleaned)
+    no_comments = re.sub(r"/\*.*?\*/", " ", no_comments, flags=re.DOTALL).strip()
+    if not re.match(r"^(SELECT|WITH)\b", no_comments, flags=re.IGNORECASE):
+        raise ValueError("Only SELECT or WITH (CTE) read-only queries are allowed.")
+    if _FORBIDDEN_SQL_RE.search(no_comments):
+        raise ValueError("Query contains a disallowed write or administrative SQL keyword.")
+
+    conn.execute("PRAGMA query_only = ON;")
+    try:
+        cur = conn.execute(cleaned, params or {})
+        cols = [d[0] for d in (cur.description or [])]
+        raw_rows = cur.fetchmany(max(1, min(limit, 500)))
+        rows = [{cols[i]: r[i] for i in range(len(cols))} for r in raw_rows]
+        return {"columns": cols, "row_count": len(rows), "truncated": len(rows) == max(1, min(limit, 500)), "rows": rows}
+    finally:
+        conn.execute("PRAGMA query_only = OFF;")
+
+
+def get_database_schema_summary(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+    """Return table/view names, columns, and row counts for the live SQL console."""
+    objects = conn.execute(
+        "SELECT name, type FROM sqlite_master WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%' ORDER BY type, name"
+    ).fetchall()
+    out: list[dict[str, Any]] = []
+    for obj in objects:
+        name = str(obj[0])
+        otype = str(obj[1])
+        cols = [str(r[1]) for r in conn.execute(f"PRAGMA table_info({name})").fetchall()]
+        cnt = int(conn.execute(f"SELECT COUNT(*) FROM {name}").fetchone()[0]) if otype == "table" else None
+        out.append({"name": name, "type": otype, "columns": cols, "row_count": cnt})
+    return out

@@ -1,0 +1,89 @@
+"""Tests for real CSV ingestion, PaySim mapping, safe live SQL console, and live analyzer."""
+
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / "src"
+if str(SRC) not in sys.path:
+    sys.path.insert(0, str(SRC))
+
+from fraudgraph import api
+from fraudgraph.analyzer import (
+    analyze_dataset_live,
+    build_default_warehouse_csv,
+    ingest_csv_to_dataset,
+)
+from fraudgraph.database import connect, execute_safe_sql, init_schema, load_dataset
+
+
+class TestRealAnalyzerAndSQL(unittest.TestCase):
+    def test_paysim_format_ingestion_and_unlabeled_cycle_detection(self) -> None:
+        # Real PaySim-style header with a planted 3-hop circular wire loop + normal background rows
+        rows = [
+            "step,type,amount,nameOrig,nameDest,isFraud",
+            "1,TRANSFER,8500,C100,C200,0",
+            "2,TRANSFER,8400,C200,C300,0",
+            "3,TRANSFER,8300,C300,C100,0",
+            "1,PAYMENT,45,C901,M501,0",
+            "2,PAYMENT,62,C902,M502,0",
+            "3,PAYMENT,80,C903,M503,0",
+            "4,CASH_OUT,9100,C400,C500,0",
+            "5,PAYMENT,35,C904,M504,0",
+        ]
+        ds, meta = ingest_csv_to_dataset("\n".join(rows))
+        self.assertEqual(meta["mapping_used"]["src_account_id"], "nameOrig")
+        self.assertEqual(meta["mapping_used"]["dst_account_id"], "nameDest")
+        self.assertEqual(meta["mapping_used"]["amount"], "amount")
+        # PaySim M-prefixed destinations routed into merchants table
+        self.assertGreaterEqual(len(ds.merchants), 4)
+
+        result = analyze_dataset_live(ds, meta, reporting_threshold=10000.0)
+        self.assertEqual(result["summary"]["dfs_directed_cycles"], 1)
+        top_ids = {a["account_id"] for a in result["alerts"][:3]}
+        self.assertEqual(top_ids, {"C100", "C200", "C300"})
+
+    def test_live_api_analyze_and_safe_sql_blocking(self) -> None:
+        csv_text = build_default_warehouse_csv()
+        res = api.analyze_csv(api.AnalyzeRequest(csv_text=csv_text, reporting_threshold=10000.0))
+        self.assertEqual(res["mode"], "supervised_and_graph")
+        self.assertIn("Hybrid Ensemble", res["models"])
+        self.assertGreater(res["models"]["Hybrid Ensemble"]["roc_auc"], 0.80)
+        self.assertGreater(len(res["rings"]), 0)
+
+        ds_id = res["dataset_id"]
+        sql_ok = api.run_live_sql(
+            api.LiveSQLRequest(
+                query="SELECT account_id, risk_score FROM v_alert_queue ORDER BY risk_score DESC LIMIT 5",
+                dataset_id=ds_id,
+            )
+        )
+        self.assertEqual(sql_ok["row_count"], 5)
+
+        schema = api.get_schema(dataset_id=ds_id)
+        obj_names = {o["name"] for o in schema["objects"]}
+        self.assertIn("transactions", obj_names)
+        self.assertIn("v_alert_queue", obj_names)
+
+        # Ensure destructive or multi-statement SQL is strictly rejected
+        conn = connect(":memory:")
+        try:
+            init_schema(conn)
+            for bad in (
+                "DROP TABLE transactions",
+                "DELETE FROM accounts",
+                "SELECT * FROM accounts; DROP TABLE accounts",
+                "INSERT INTO devices VALUES ('x','y','z','US',0,0)",
+                "PRAGMA writable_schema = ON",
+            ):
+                with self.assertRaises(ValueError, msg=f"Should have blocked SQL: {bad}"):
+                    execute_safe_sql(conn, bad)
+        finally:
+            conn.close()
+
+
+if __name__ == "__main__":
+    unittest.main()

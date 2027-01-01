@@ -1,23 +1,48 @@
-"""FastAPI REST service exposing FraudGraph AI live scoring, alerts, rings, SQL typologies, and web console."""
+"""Production FastAPI service for FraudGraph AI.
+
+Provides:
+  - Live real-data CSV upload & full SQL + Graph + ML fraud ring detection (`POST /api/v1/analyze`)
+  - Live read-only SQLite SQL query workbench (`POST /api/v1/sql`, `GET /api/v1/schema`)
+  - Real-time single-event fraud risk scoring (`POST /api/v1/score`)
+  - Real-format CSV sample downloads (`GET /api/v1/sample-csv`)
+  - Preloaded SQLite warehouse hydrated cleanly on local OR serverless cold start
+  - Full interactive Investigator Web Console (`GET /`, `GET /dashboard`)
+"""
 
 from __future__ import annotations
 
 import json
+import os
+import platform
+import sqlite3
+import tempfile
 from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
+from pydantic import BaseModel, Field
 
+from fraudgraph.analyzer import (
+    MAX_CSV_BYTES,
+    analyze_dataset_live,
+    build_default_warehouse_csv,
+    ingest_csv_to_dataset,
+)
 from fraudgraph.config import load_config, resolve_repo_path
-from fraudgraph.database import connect, parse_named_queries
+from fraudgraph.database import (
+    connect,
+    execute_safe_sql,
+    get_database_schema_summary,
+    parse_named_queries,
+)
 from fraudgraph.scoring import TransactionScoreRequest, score_transaction_event
 
 app = FastAPI(
     title="FraudGraph AI API",
-    version="2.0.0",
-    description="Coordinated financial fraud detection service backed by SQLite, Graph Analytics, GraphSAGE-3x GNN, and live scoring.",
+    version="3.0.0",
+    description="Real coordinated financial fraud detection engine: CSV upload, live SQLite SQL console, sparse graph algorithms, GraphSAGE-3x GNN, and real-time scoring.",
 )
 
 app.add_middleware(
@@ -28,13 +53,43 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+_TMP_DIR = Path(tempfile.gettempdir()) / "fraudgraph_ai"
+_TMP_DIR.mkdir(parents=True, exist_ok=True)
+_DEFAULT_TMP_DB = _TMP_DIR / "fraudgraph_default.db"
+_RUNTIME_MODE = "vercel-serverless-python" if os.environ.get("VERCEL") else "python-server"
+
+
+class AnalyzeRequest(BaseModel):
+    csv_text: str = Field(..., min_length=10, description="Raw CSV file contents")
+    mapping: dict[str, str | None] | None = Field(default=None, description="Optional manual column mapping overrides")
+    reporting_threshold: float = Field(default=10000.0, gt=0)
+
+
+class LiveSQLRequest(BaseModel):
+    query: str = Field(..., min_length=3, description="Read-only SELECT or WITH SQL query")
+    dataset_id: str | None = Field(default=None, description="Optional uploaded dataset ID")
+    csv_text: str | None = Field(default=None, description="Optional fallback CSV text if serverless instance is cold")
+    limit: int = Field(default=100, ge=1, le=500)
+
+
+def _repo_root() -> Path:
+    return Path(__file__).resolve().parents[2]
+
 
 def _paths() -> dict[str, Any]:
     cfg = load_config()
+    root = _repo_root()
+    local_db = resolve_repo_path(cfg["data"]["db_path"])
+    reports_dir = root / cfg["outputs"]["reports_dir"]
+    if not reports_dir.exists():
+        reports_dir = resolve_repo_path(cfg["outputs"]["reports_dir"])
+    site_dir = root / cfg["outputs"].get("site_dir", "site")
+    if not site_dir.exists():
+        site_dir = resolve_repo_path(cfg["outputs"].get("site_dir", "site"))
     return {
-        "db": resolve_repo_path(cfg["data"]["db_path"]),
-        "reports": resolve_repo_path(cfg["outputs"]["reports_dir"]),
-        "site": resolve_repo_path(cfg["outputs"].get("site_dir", "site")),
+        "local_db": local_db,
+        "reports": reports_dir,
+        "site": site_dir,
         "reporting_threshold": float(cfg["data"]["reporting_threshold"]),
         "struct_low": float(cfg["data"]["structuring_low"]),
         "struct_high": float(cfg["data"]["structuring_high"]),
@@ -42,23 +97,66 @@ def _paths() -> dict[str, Any]:
     }
 
 
+def _ensure_default_db() -> Path:
+    """Return local SQLite DB if present, else hydrate a live real SQLite warehouse in /tmp."""
+    p = _paths()
+    if p["local_db"].exists():
+        return p["local_db"]
+    if _DEFAULT_TMP_DB.exists():
+        return _DEFAULT_TMP_DB
+    csv_text = build_default_warehouse_csv()
+    ds, meta = ingest_csv_to_dataset(csv_text)
+    analyze_dataset_live(
+        ds,
+        meta,
+        reporting_threshold=p["reporting_threshold"],
+        struct_low=p["struct_low"],
+        struct_high=p["struct_high"],
+        persist_db_path=_DEFAULT_TMP_DB,
+    )
+    return _DEFAULT_TMP_DB
+
+
+def _resolve_db(dataset_id: str | None = None, csv_text: str | None = None) -> Path:
+    if dataset_id:
+        safe_id = "".join(ch for ch in dataset_id if ch.isalnum() or ch in ("_", "-"))
+        target = _TMP_DIR / f"ds_{safe_id}.db"
+        if target.exists():
+            return target
+        if csv_text:
+            ds, meta = ingest_csv_to_dataset(csv_text)
+            analyze_dataset_live(ds, meta, persist_db_path=target)
+            return target
+        raise HTTPException(
+            status_code=404,
+            detail=f"Dataset '{safe_id}' is not cached on this serverless instance. Re-upload or pass csv_text.",
+        )
+    return _ensure_default_db()
+
+
 @app.get("/", response_class=HTMLResponse)
 def root() -> FileResponse:
     p = _paths()
-    for candidate in (p["reports"] / "dashboard.html", p["site"] / "index.html"):
+    for candidate in (p["site"] / "index.html", p["reports"] / "dashboard.html"):
         if candidate.exists():
             return FileResponse(candidate, media_type="text/html")
-    raise HTTPException(status_code=404, detail="Web console not generated yet. Run `python -m fraudgraph run`.")
+    raise HTTPException(status_code=404, detail="Web console not found.")
 
 
 @app.get("/health")
 def health() -> dict[str, Any]:
     p = _paths()
+    db_ok = p["local_db"].exists() or _DEFAULT_TMP_DB.exists()
     return {
         "status": "ok",
-        "version": "2.0.0",
-        "database_ready": p["db"].exists(),
+        "version": "3.0.0",
+        "runtime": _RUNTIME_MODE,
+        "python": platform.python_version(),
+        "sqlite": sqlite3.sqlite_version,
+        "database_ready": db_ok,
         "reports_ready": (p["reports"] / "metrics.json").exists(),
+        "live_upload_enabled": True,
+        "live_sql_enabled": True,
     }
 
 
@@ -68,26 +166,94 @@ def score_event(payload: TransactionScoreRequest) -> dict[str, Any]:
     return score_transaction_event(payload)
 
 
+@app.post("/api/v1/analyze")
+def analyze_csv(payload: AnalyzeRequest) -> dict[str, Any]:
+    """Ingest real transaction CSV text, persist to SQLite, run SQL + Graph + ML detection."""
+    if len(payload.csv_text.encode("utf-8")) > MAX_CSV_BYTES:
+        raise HTTPException(status_code=413, detail=f"CSV payload exceeds {MAX_CSV_BYTES // 1_000_000} MB limit.")
+    try:
+        dataset, meta = ingest_csv_to_dataset(payload.csv_text, mapping_override=payload.mapping)
+        # Analyze first to obtain deterministic dataset_id, then persist SQLite for live SQL querying
+        prelim_path = _TMP_DIR / "ds_latest.db"
+        result = analyze_dataset_live(
+            dataset=dataset,
+            meta=meta,
+            reporting_threshold=payload.reporting_threshold,
+            persist_db_path=prelim_path,
+        )
+        final_path = _TMP_DIR / f"ds_{result['dataset_id']}.db"
+        if prelim_path.exists():
+            prelim_path.replace(final_path)
+        return result
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/sql")
+def run_live_sql(payload: LiveSQLRequest) -> dict[str, Any]:
+    """Execute a live read-only SELECT/WITH SQL query against SQLite."""
+    p = _paths()
+    db_path = _resolve_db(payload.dataset_id, payload.csv_text)
+    conn = connect(db_path)
+    try:
+        params = {
+            "max_day": 99999,
+            "cutoff_ts": "2099-01-01T00:00:00Z",
+            "reporting_threshold": p["reporting_threshold"],
+            "struct_low": p["struct_low"],
+            "struct_high": p["struct_high"],
+        }
+        res = execute_safe_sql(conn, payload.query, params=params, limit=payload.limit)
+        res["database"] = payload.dataset_id or "default"
+        return res
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except sqlite3.Error as exc:
+        raise HTTPException(status_code=400, detail=f"SQLite error: {exc}") from exc
+    finally:
+        conn.close()
+
+
+@app.get("/api/v1/schema")
+def get_schema(dataset_id: str | None = Query(default=None)) -> dict[str, Any]:
+    """Inspect active SQLite tables, columns, and row counts."""
+    db_path = _resolve_db(dataset_id)
+    conn = connect(db_path)
+    try:
+        return {"database": dataset_id or "default", "objects": get_database_schema_summary(conn)}
+    finally:
+        conn.close()
+
+
+@app.get("/api/v1/sample-csv", response_class=PlainTextResponse)
+def download_sample_csv() -> PlainTextResponse:
+    """Return a real-format AML transaction CSV ready to inspect, edit, or re-upload."""
+    csv_text = build_default_warehouse_csv()
+    return PlainTextResponse(
+        content=csv_text,
+        headers={"Content-Disposition": 'attachment; filename="fraudgraph_sample_transactions.csv"'},
+    )
+
+
 @app.get("/api/v1/summary")
 def get_summary() -> dict[str, Any]:
     p = _paths()
     metrics_file = p["reports"] / "metrics.json"
     if not metrics_file.exists():
-        raise HTTPException(status_code=404, detail="Pipeline outputs not found. Run `python -m fraudgraph run` first.")
+        raise HTTPException(status_code=404, detail="Pipeline outputs not found.")
     return json.loads(metrics_file.read_text(encoding="utf-8"))
 
 
 @app.get("/api/v1/alerts")
 def get_alerts(
-    tier: str | None = Query(default=None, description="Filter by CRITICAL, HIGH, MEDIUM, or LOW"),
-    ring_id: str | None = Query(default=None, description="Filter by detected_ring_id"),
-    search: str | None = Query(default=None, description="Substring match on account_id"),
+    tier: str | None = Query(default=None),
+    ring_id: str | None = Query(default=None),
+    search: str | None = Query(default=None),
+    dataset_id: str | None = Query(default=None),
     limit: int = Query(default=50, ge=1, le=500),
 ) -> list[dict[str, Any]]:
-    p = _paths()
-    if not p["db"].exists():
-        raise HTTPException(status_code=404, detail="Database not initialized.")
-    conn = connect(p["db"])
+    db_path = _resolve_db(dataset_id)
+    conn = connect(db_path)
     try:
         clauses = []
         params: list[Any] = []
@@ -119,16 +285,14 @@ def get_rings() -> list[dict[str, Any]]:
     p = _paths()
     sar_file = p["reports"] / "sar_packets.json"
     if not sar_file.exists():
-        raise HTTPException(status_code=404, detail="SAR packets not found. Run `python -m fraudgraph run` first.")
+        raise HTTPException(status_code=404, detail="SAR packets not found.")
     return json.loads(sar_file.read_text(encoding="utf-8"))
 
 
 @app.get("/api/v1/accounts/{account_id}")
-def get_account_detail(account_id: str) -> dict[str, Any]:
-    p = _paths()
-    if not p["db"].exists():
-        raise HTTPException(status_code=404, detail="Database not initialized.")
-    conn = connect(p["db"])
+def get_account_detail(account_id: str, dataset_id: str | None = Query(default=None)) -> dict[str, Any]:
+    db_path = _resolve_db(dataset_id)
+    conn = connect(db_path)
     try:
         alert = conn.execute("SELECT * FROM v_alert_queue WHERE account_id = ?", (account_id,)).fetchone()
         if not alert:
@@ -166,17 +330,20 @@ def list_sql_queries() -> dict[str, str]:
 
 
 @app.get("/api/v1/typologies/{name}")
-def get_typology_query(name: str, limit: int = Query(default=25, ge=1, le=200)) -> dict[str, Any]:
+def get_typology_query(
+    name: str,
+    dataset_id: str | None = Query(default=None),
+    limit: int = Query(default=25, ge=1, le=200),
+) -> dict[str, Any]:
     p = _paths()
-    if not p["db"].exists():
-        raise HTTPException(status_code=404, detail="Database not initialized.")
     queries = parse_named_queries()
     if name not in queries:
         raise HTTPException(status_code=404, detail=f"Unknown typology query '{name}'. Available: {list(queries.keys())}")
-    conn = connect(p["db"])
+    db_path = _resolve_db(dataset_id)
+    conn = connect(db_path)
     try:
         params = {
-            "max_day": p["sim_days"],
+            "max_day": 99999,
             "cutoff_ts": "2099-01-01T00:00:00Z",
             "reporting_threshold": p["reporting_threshold"],
             "struct_low": p["struct_low"],
@@ -200,7 +367,7 @@ def export_alerts_csv() -> FileResponse:
 @app.get("/dashboard", response_class=HTMLResponse)
 def get_dashboard() -> FileResponse:
     p = _paths()
-    dash_path = p["reports"] / "dashboard.html"
-    if not dash_path.exists():
-        raise HTTPException(status_code=404, detail="Dashboard not generated yet.")
-    return FileResponse(dash_path, media_type="text/html")
+    for candidate in (p["site"] / "index.html", p["reports"] / "dashboard.html"):
+        if candidate.exists():
+            return FileResponse(candidate, media_type="text/html")
+    raise HTTPException(status_code=404, detail="Dashboard not generated yet.")

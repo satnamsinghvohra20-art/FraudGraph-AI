@@ -1,0 +1,66 @@
+project:
+  name: FraudGraph AI
+  seed: 42
+
+data:
+  db_path: data/fraudgraph.db
+  export_dir: data/raw
+  simulation_days: 30
+  start_date: "2026-10-01T00:00:00Z"
+  num_accounts: 1600
+  num_merchants: 220
+  num_devices: 1150
+  num_legit_households: 85
+  reporting_threshold: 10000.0
+  structuring_low: 7500.0
+  structuring_high: 9950.0
+  rings:
+    circular_layering: 5
+    mule_funnel: 5
+    shared_infra_cluster: 4
+    collusive_merchant: 4
+    bust_out_syndicate: 4
+
+split:
+  train_day_cutoff: 20
+
+graph:
+  pagerank_damping: 0.85
+  pagerank_max_iter: 100
+  pagerank_tol: 1.0e-7
+  max_cycle_length: 6
+  max_cycles_per_start: 15
+  embedding_dim: 16
+  ppmi_window: 2
+  infra_edge_weight: 0.65
+  min_ring_size: 3
+
+models:
+  isolation_forest:
+    n_estimators: 250
+    contamination: 0.08
+  lof:
+    n_neighbors: 25
+  graphsage:
+    hidden_dim: 32
+    dropout: 0.15
+    learning_rate: 0.025
+    weight_decay: 0.001
+    epochs: 160
+    pos_weight_cap: 12.0
+    threshold: 0.50
+  ensemble_weights:
+    graphsage: 0.42
+    gbdt_graph: 0.30
+    unsupervised_graph: 0.16
+    sql_typology: 0.12
+  alert_tiers:
+    critical: 80.0
+    high: 62.0
+    medium: 42.0
+
+outputs:
+  reports_dir: reports
+  figures_dir: docs/images
+  top_k_values: [25, 50, 100, 150]
+  max_sar_packets: 12

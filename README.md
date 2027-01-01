@@ -126,11 +126,15 @@ The static bundle in [`site/`](site/) is automatically deployed by [`.github/wor
 
 ## Quickstart (Local Python)
 
+For the separate Streamlit prototype, follow [the MVP setup](mvp/README.md).
+Use a separate virtual environment for each app because both import as `fraudgraph`.
+The following commands run the main application.
+
 ```bash
 git clone https://github.com/satnamsinghvohra20-art/FraudGraph-AI.git
 cd FraudGraph-AI
-python -m pip install -r requirements.txt
-python -m pip install --no-build-isolation -e .
+python -m pip install -r requirements-full.txt
+python -m pip install -e .
 
 # 1. Run full pipeline (data -> SQLite -> SQL/Graph/GNN -> reports -> site/)
 python -m fraudgraph run --config configs/default.yaml
@@ -142,8 +146,7 @@ python -m fraudgraph sql-report --query sar_queue_summary --limit 10
 # 3. Score a single transaction event in real time
 python -m fraudgraph score --json '{"amount": 9250, "tx_type": "cashout", "hour_of_day": 2, "is_international": true, "in_directed_cycle": true, "device_is_emulator": true, "device_shared_accounts": 5, "neighbor_avg_risk": 0.78}'
 
-# 4. Run FastAPI server (optional uvicorn extra)
-pip install ".[api]"
+# 4. Run FastAPI server
 python -m fraudgraph serve --host 127.0.0.1 --port 8000
 
 # 5. Run full test suite

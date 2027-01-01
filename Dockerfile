@@ -13,7 +13,7 @@ COPY src ./src
 
 RUN pip install --no-cache-dir --upgrade pip \
  && pip install --no-cache-dir -r requirements-full.txt \
- && pip install --no-cache-dir --no-build-isolation -e .
+ && pip install --no-cache-dir -e .
 
 # Pre-build SQLite warehouse, metrics, SAR packets, figures, and web console for fast cold start
 RUN python -m fraudgraph run --config configs/default.yaml

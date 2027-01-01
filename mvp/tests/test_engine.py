@@ -1,10 +1,11 @@
+from pathlib import Path
 import pandas as pd
 import pytest
 from fraudgraph.engine import validate_transactions, build_graph, score_transactions, network_summary
 
 @pytest.fixture
 def sample():
-    return pd.read_csv("mvp/data/sample/transactions.csv")
+    return pd.read_csv(Path(__file__).resolve().parents[1] / "data/sample/transactions.csv")
 
 def test_validate_and_graph(sample):
     clean = validate_transactions(sample)

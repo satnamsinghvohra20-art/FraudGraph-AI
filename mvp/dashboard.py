@@ -1,18 +1,24 @@
 import streamlit as st
-import pandas as pd
+from pathlib import Path
+import networkx as nx
 import plotly.express as px
 import plotly.graph_objects as go
-from fraudgraph.engine import validate_transactions, score_transactions, network_summary, build_graph
+from fraudgraph.engine import MAX_BYTES, read_transactions, score_transactions, network_summary, build_graph
 
 st.set_page_config(page_title="FraudGraph AI MVP", page_icon="🕸️", layout="wide")
 st.title("🕸️ FraudGraph AI")
 st.caption("Transaction-risk and network intelligence | Decision support only — alerts are not proof of fraud.")
 
-sample = pd.read_csv("mvp/data/sample/transactions.csv")
+sample = Path(__file__).resolve().parent / "data/sample/transactions.csv"
 upload = st.sidebar.file_uploader("Upload transaction CSV", type=["csv"])
 try:
-    raw = pd.read_csv(upload) if upload else sample
-    df = validate_transactions(raw)
+    if upload is not None and upload.size > MAX_BYTES:
+        raise ValueError("File exceeds 10 MiB limit")
+    if upload is None:
+        with sample.open("rb") as stream:
+            df = read_transactions(stream)
+    else:
+        df = read_transactions(upload)
     scored = score_transactions(df)
     summary = network_summary(df)
 except Exception as exc:
@@ -33,9 +39,11 @@ st.dataframe(scored, use_container_width=True, hide_index=True)
 st.download_button("Download scored alerts", scored.to_csv(index=False), "fraudgraph_alerts.csv", "text/csv")
 
 st.subheader("Account network (top 100 edges)")
-graph = build_graph(df)
-positions = __import__("networkx").spring_layout(graph, seed=42)
-edges = list(graph.edges(data=True))[:100]
+full_graph = build_graph(df)
+top_edges = sorted(full_graph.edges(data=True), key=lambda e: e[2]["amount"], reverse=True)[:100]
+graph = full_graph.edge_subgraph([(u, v) for u, v, _ in top_edges])
+positions = nx.spring_layout(graph, seed=42)
+edges = graph.edges(data=True)
 edge_x, edge_y = [], []
 for u, v, _ in edges:
     x0, y0 = positions[u]

@@ -224,84 +224,185 @@ def generate_web_console(
   @media (max-width: 980px) {{
     .grid-graph, .two-col, .scorer-grid, .curve-grid, .sql-grid {{ grid-template-columns: 1fr; }}
   }}
+
+  :root{{--bg:#0a111c;--panel:#111e2d;--panel-2:#17283a;--muted:#a3b4c9;--border:#27394b;--mint:#5ce1c0;--accent:#ff8491;color-scheme:dark}}
+  body{{padding-left:234px;font-size:14px}}
+  button,input,select,summary{{font:inherit}}
+  button,summary{{cursor:pointer}}
+  :focus-visible{{outline:3px solid #75c6ff;outline-offset:3px}}
+  .rail{{position:fixed;inset:0 auto 0 0;width:234px;padding:24px 15px;display:flex;flex-direction:column;overflow:auto;background:#0d1826;border-right:1px solid var(--border);z-index:5}}
+  .brand{{padding:0 7px 10px}}
+  .brand-mark{{background:var(--mint);color:#102637}}
+  .brand h1{{font-size:18px;letter-spacing:-.55px}}
+  .brand span,.link{{color:var(--mint)}}
+  nav.tabs{{flex-direction:column;padding:0;overflow:visible;border:0;background:none}}
+  .group{{font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:#889bb4;font-weight:650;margin:26px 12px 7px}}
+  .tab,.tab.active{{border:0;display:flex;align-items:center;gap:12px;border-radius:9px;padding:12px;font-size:14px}}
+  .tab.active,.tab:hover,.btn.active{{color:var(--mint);background:#153439}}
+  .resources{{margin-top:auto;padding:34px 10px 0;display:flex;gap:20px}}
+  .resources a{{color:var(--muted);font-size:12px;text-decoration:none}}
+  header{{padding:16px 3.5%;background:transparent;flex-wrap:nowrap}}
+  .source,.row-head,.page-intro,.lbl,.risk-line{{display:flex;align-items:center;gap:12px}}
+  .source{{flex-wrap:wrap;gap:8px 14px;min-width:0;color:var(--muted);font-size:13px}}
+  #ds-badge{{overflow-wrap:anywhere}}
+  .row-head,.page-intro{{justify-content:space-between;flex-wrap:wrap}}
+  .exports{{position:relative}}
+  summary.btn{{list-style:none}}
+  .exports>div{{position:absolute;right:0;top:calc(100% + 6px);width:185px;z-index:10;padding:7px;background:var(--panel-2);border:1px solid var(--border);border-radius:12px;box-shadow:0 18px 40px #0007}}
+  .exports button,.link,.risk-line,.account{{background:none;border:0;color:inherit;text-align:left}}
+  .exports button{{width:100%;padding:10px}}
+  .exports button:hover,.risk-line:hover,.account:hover{{background:#1a3042}}
+  main{{max-width:1480px;margin:auto;padding:30px 3.5% 60px}}
+  .page-intro{{margin-bottom:24px}}
+  #view-title{{font-size:clamp(26px,3vw,34px);line-height:1.2;letter-spacing:-1px;margin:0;outline:none;border:0;padding:0}}
+  .page-intro p,.home-grid p,.note,.guide{{color:var(--muted);line-height:1.65;margin:6px 0 0}}
+  .btn{{font-size:13px;padding:9px 13px;border-radius:8px;justify-content:center;gap:8px}}
+  .btn.primary{{background:var(--mint);color:#082225;border:0;font-weight:700;padding:12px 17px}}
+  .btn.primary:hover{{background:#92f5d9}}
+  .btn:disabled{{opacity:.45;cursor:not-allowed}}
+  .btn[hidden]{{display:none}}
+  .kpis{{grid-template-columns:repeat(3,minmax(0,1fr));padding:0;gap:16px;margin-bottom:18px}}
+  .kpi,.card{{padding:22px;border-radius:15px;min-width:0}}
+  .card{{overflow:auto}}
+  .kpi .lbl{{font-size:14px;text-transform:none;letter-spacing:0;gap:8px}}
+  .kpi svg{{color:var(--mint)}}
+  .kpi .val{{font-size:32px;letter-spacing:-1px;margin:7px 0 0}}
+  .kpi .sub{{font-size:13px}}
+  #kpi-crit,.kpi:nth-child(2) svg{{color:var(--accent)}}
+  .kpi:nth-child(3) svg{{color:#9cbfff}}
+  .home-grid{{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(275px,1fr);gap:18px}}
+  .card h2{{font-size:17px;letter-spacing:-.3px}}
+  .home-grid h2{{margin:0;padding:0;border:0}}
+  .home-grid p,.link,.note{{font-size:13px}}
+  .link{{padding:5px 0;color:var(--mint);font-weight:600}}
+  #priority{{margin-top:16px}}
+  .account{{width:100%;padding:14px 3px;display:grid;grid-template-columns:1fr auto 48px 12px;gap:12px;align-items:center;border-top:1px solid var(--border)}}
+  .account span{{min-width:0;overflow-wrap:anywhere}}
+  .account small{{display:block;color:var(--muted);font-size:12px;margin-top:3px}}
+  .account strong{{font-variant-numeric:tabular-nums;text-align:right;font-size:16px}}
+  .account em{{font-size:21px;color:var(--muted);font-style:normal}}
+  .wheel{{width:156px;height:156px;border-radius:100%;margin:22px auto;display:grid;place-items:center;transform:rotate(0)}}
+  .wheel>div{{width:124px;height:124px;border-radius:100%;background:var(--panel);display:grid;place-content:center;text-align:center;color:var(--muted);font-size:13px}}
+  .wheel strong{{font-size:28px;color:var(--text)}}
+  .risk-line{{width:100%;padding:9px 4px;border-radius:7px}}
+  .risk-line i{{width:10px;height:10px;border-radius:50%}}
+  .risk-line b{{margin-left:auto}}
+  .note{{margin-top:20px;border-left:3px solid var(--mint);padding:4px 14px}}
+  .note b{{color:var(--text);margin-right:8px}}
+  .dropzone{{padding:36px 16px;margin-top:16px;border-color:#427a79;background:#102b32}}
+  .dropzone:hover{{border-color:var(--mint)}}
+  .field label,th,td{{font-size:13px}}
+  #run-analyze-btn{{width:100%}}
+  .view :is(.two-col,.grid-graph,.scorer-grid,.curve-grid,.sql-grid)>*{{min-width:0}}
+  .toolbar>div{{max-width:100%;flex-wrap:wrap}}
+  #view-sar input,#view-sar select{{max-width:100%}}
+  @media(max-width:1140px){{
+    body{{padding:0}}
+    .rail{{position:static;width:auto;padding:16px 3.5% 10px;border-bottom:1px solid var(--border)}}
+    .brand{{padding-left:0}}
+    nav.tabs{{flex-direction:row;overflow-x:auto;padding:4px}}
+    .group{{display:none}}
+    .tab,.tab.active{{padding:10px;font-size:13px}}
+    .resources{{position:absolute;right:4%;top:23px;padding:0}}
+  }}
+  @media(max-width:800px){{
+    .home-grid,.kpis{{grid-template-columns:1fr;gap:12px}}
+    .kpis{{gap:0;border:1px solid var(--border);border-radius:12px;overflow:hidden}}
+    .kpi{{display:grid;grid-template-columns:1fr auto;align-items:center;border:0;border-radius:0;padding:12px 16px}}
+    .kpi+.kpi{{border-top:1px solid var(--border)}}
+    .kpi .val{{grid-area:1/2/3/3;font-size:24px;margin:0}}
+    .kpi .sub{{padding-left:27px;font-size:12px}}
+    .card{{padding:16px}}
+    .account{{gap:6px;grid-template-columns:1fr auto 38px 9px}}
+    main{{padding-top:20px}}
+    .page-intro{{margin-bottom:16px}}
+    .page-intro .btn{{width:100%}}
+    .source{{display:grid}}
+    .resources a{{font-size:11px}}
+    .resources{{gap:10px}}
+  }}
 </style>
 </head>
 <body>
-<header>
-  <div class="brand">
-    <div class="brand-mark">FG</div>
-    <div>
-      <h1>FraudGraph AI</h1>
-      <small>Live Python FastAPI &middot; SQLite SQL Engine &middot; Sparse Graph ML &middot; GraphSAGE-3x GNN</small>
-    </div>
-  </div>
-  <div class="header-links">
-    <span class="badge warn" id="mode-badge">&#9679; Connecting to API...</span>
-    <span class="badge" id="ds-badge">Baseline Warehouse</span>
-    <a class="badge" href="/docs" target="_blank" rel="noopener">API Docs</a>
-    <a class="badge" href="https://github.com/satnamsinghvohra20-art/FraudGraph-AI" target="_blank" rel="noopener">GitHub</a>
-    <button class="btn" onclick="exportAlertsCSV()">Export CSV</button>
-    <button class="btn" onclick="exportSARJSON()">Export SAR JSON</button>
-    <button class="btn" onclick="printSARReport()">Print SAR Report</button>
-  </div>
-</header>
+<aside class="rail">
+<div class="brand"><div class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a3 3 0 1 0 0-6 3 3 0 1 0 0 6M5 21a3 3 0 1 0 0-6 3 3 0 1 0 0 6M19 21a3 3 0 1 0 0-6 3 3 0 1 0 0 6M10 8l-4 7m8-7 4 7M8 18h8"/></svg></div><h1>FraudGraph <span>AI</span></h1></div>
+<nav class="tabs" aria-label="Workspace">
+<div class="group">Workspace</div>
+<button class="tab active" data-tab="overview" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Overview</button>
 
-<nav class="tabs">
-  <button class="tab active" data-tab="upload">Upload Real CSV</button>
-  <button class="tab" data-tab="graph">Network Graph</button>
-  <button class="tab" data-tab="forensics">Forensics &amp; Cycles</button>
-  <button class="tab" data-tab="sql">Live SQL Console</button>
-  <button class="tab" data-tab="scorer">Live Risk Scorer</button>
-  <button class="tab" data-tab="sar">SAR Queue &amp; Triage</button>
-  <button class="tab" data-tab="benchmarks">Benchmarks</button>
+<button class="tab" data-tab="upload" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>Import transactions</button>
+<div class="group">Investigate</div>
+<button class="tab" data-tab="sar" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18H5zM9 8h6m-6 4h6m-6 4h3"/></svg>Review alerts</button>
+
+<button class="tab" data-tab="graph" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a3 3 0 1 0 0-6 3 3 0 1 0 0 6M5 21a3 3 0 1 0 0-6 3 3 0 1 0 0 6M19 21a3 3 0 1 0 0-6 3 3 0 1 0 0 6M10 8l-4 7m8-7 4 7M8 18h8"/></svg>Account network</button>
+
+<button class="tab" data-tab="forensics" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h17l-4-4m5 14H4l4 4"/></svg>Money flows</button>
+
+<button class="tab" data-tab="scorer" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18a10 10 0 1 1 18 0M12 14l5-6M5 18h14"/></svg>Check a transaction</button>
+<div class="group">Advanced</div>
+<button class="tab" data-tab="sql" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-6 6 6 6m8-12 6 6-6 6M14 3l-4 18"/></svg>SQL explorer</button>
+
+<button class="tab" data-tab="benchmarks" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10m8 10V4m8 16v-7"/></svg>Model results</button>
 </nav>
-
-<div class="kpis" id="kpi-strip">
-  <div class="kpi"><div class="lbl">Accounts</div><div class="val" id="kpi-acc">{summary['num_accounts']:,}</div><div class="sub" id="kpi-tx">{summary['num_transactions']:,} transactions</div></div>
-  <div class="kpi"><div class="lbl">Critical / High</div><div class="val" style="color:var(--accent)" id="kpi-crit">-</div><div class="sub" id="kpi-cycles">Directed cycles scanned</div></div>
-  <div class="kpi"><div class="lbl">Detected Rings</div><div class="val" style="color:var(--amber)" id="kpi-rings">{summary['detected_candidate_rings']}</div><div class="sub" id="kpi-ring-sub">Fiedler spectral bisection</div></div>
-  <div class="kpi"><div class="lbl">PR-AUC</div><div class="val" style="color:var(--green)" id="kpi-pr">{hybrid_m.get('pr_auc', 0):.3f}</div><div class="sub" id="kpi-pr-sub">Baseline unseen rings</div></div>
-  <div class="kpi"><div class="lbl">Backend Engine</div><div class="val" style="color:var(--cyan);font-size:15px;padding-top:4px" id="kpi-eng">FastAPI + SQLite</div><div class="sub" id="kpi-eng-sub">Real Python inference</div></div>
-</div>
-
+<div class="resources"><a href="/docs" target="_blank" rel="noopener">API docs ↗</a><a href="https://github.com/satnamsinghvohra20-art/FraudGraph-AI" target="_blank" rel="noopener">GitHub ↗</a></div>
+</aside>
+<header>
+<div class="source"><span class="badge warn" id="mode-badge" role="status">Connecting…</span><span id="ds-badge">Demo data</span></div>
+<details class="exports"><summary class="btn">Export <svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div>
+<button onclick="exportAlertsCSV()">Alerts (.csv)</button>
+<button onclick="exportSARJSON()">Case data (.json)</button>
+<button onclick="printSARReport()">Print report</button></div></details>
+</header>
 <main>
+<div class="page-intro"><div><h2 id="view-title" tabindex="-1">Overview</h2><p id="view-help">See which accounts to review first.</p></div>
+<button id="import-action" class="btn primary" onclick="goToView('upload')"><svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg> Import CSV</button></div>
+<section id="view-overview" class="view active">
+<div class="kpis" id="kpi-strip">
+<div class="kpi"><div class="lbl"><svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a3 3 0 1 0 0-6 3 3 0 1 0 0 6M5 21a3 3 0 1 0 0-6 3 3 0 1 0 0 6M19 21a3 3 0 1 0 0-6 3 3 0 1 0 0 6M10 8l-4 7m8-7 4 7M8 18h8"/></svg>Accounts</div><div class="val" id="kpi-acc">–</div><div class="sub" id="kpi-tx"></div></div>
+<div class="kpi"><div class="lbl"><svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18H5zM9 8h6m-6 4h6m-6 4h3"/></svg>High or critical alerts</div><div class="val" id="kpi-crit">–</div><div class="sub" id="kpi-cycles">In the alert queue</div></div>
+<div class="kpi"><div class="lbl"><svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h17l-4-4m5 14H4l4 4"/></svg>Possible rings</div><div class="val" id="kpi-rings">–</div><div class="sub" id="kpi-ring-sub">Groups of connected accounts</div></div>
+</div>
+<div class="home-grid">
+<div class="card"><div class="row-head"><h2>Priority accounts</h2><button class="link" onclick="openQueue()">View all alerts →</button></div>
+<p>Highest risk scores first, out of 100. Select an account to review the alert.</p>
+<div id="priority"></div></div>
+<div class="card breakdown"><h2>Alerts by risk level</h2><div class="wheel" aria-hidden="true"><div><strong id="total"></strong>Alerts</div></div><div id="distribution"></div></div>
+</div>
+<div class="note"><b>How to read these results</b> A higher score means more warning signs. Check the transactions and connections before drawing conclusions. A flag alone does not prove fraud.</div>
+</section>
+
   <!-- TAB 1: UPLOAD & ANALYZE REAL DATA -->
-  <section id="view-upload" class="view active">
+  <section id="view-upload" class="view">
     <div class="two-col">
       <div class="card">
-        <h2>Analyze Your Own Transaction CSV</h2>
-        <p style="font-size:12.5px;color:var(--muted);margin-top:0">
-          Upload any real bank wire, UPI/P2P, Stripe/card, or <b>PaySim</b> CSV (up to 4.2 MB / 15,000 rows).
-          FraudGraph loads it into a real <b>SQLite warehouse</b>, runs window-function &amp; recursive-CTE SQL typologies,
-          builds directed + shared-device graphs, computes PageRank / cycles / PPMI embeddings, detects coordinated fraud rings,
-          and trains <b>GraphSAGE + GBDT</b> live if fraud labels are included.
-        </p>
-        <div class="dropzone" id="dropzone" onclick="document.getElementById('csv-file').click()">
+        <h2>1. Choose a file</h2>
+        <p class="guide">Use a CSV with sender, recipient and amount columns. PaySim files work too. Use anonymized data only. Your file is sent to the server when you run the analysis.</p>
+        <div class="dropzone" id="dropzone" role="button" tabindex="0" onclick="document.getElementById('csv-file').click()">
           <input type="file" id="csv-file" accept=".csv,text/csv" style="display:none" />
           <div style="font-size:14px;font-weight:600;margin-bottom:4px">Drop a transaction CSV here or click to browse</div>
-          <div style="font-size:11.5px;color:var(--muted)">Auto-detects PaySim (<code>nameOrig/nameDest/amount/step/isFraud</code>) &amp; standard banking CSVs</div>
+          <div style="font-size:11.5px;color:var(--muted)">Up to 4.2 MB and 15,000 rows</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
-          <a class="btn" href="/api/v1/sample-csv" download="fraudgraph_sample_transactions.csv">Download Sample AML CSV</a>
-          <button class="btn" onclick="loadSampleIntoUploader()">Run Live Analysis on Sample CSV</button>
-          <button class="btn" onclick="resetBaseline()">Reset to Full Baseline</button>
+          <a class="btn" href="/api/v1/sample-csv" download="fraudgraph_sample_transactions.csv">Download example</a>
+          <button class="btn" onclick="loadSampleIntoUploader()">Try sample data</button>
+          <button class="btn" onclick="resetBaseline()">Restore demo</button>
         </div>
         <div id="upload-status"></div>
       </div>
 
       <div class="card">
-        <h2>Column Mapping &amp; Analysis Settings</h2>
+        <h2>2. Check your columns</h2>
         <div class="field">
-          <label>Reporting / Structuring Threshold (USD) <b id="lbl-thr">$10,000</b></label>
+          <label>Flag amounts near (USD) <b id="lbl-thr">$10,000</b></label>
           <input type="range" id="ana-threshold" min="1000" max="50000" step="500" value="10000" oninput="document.getElementById('lbl-thr').textContent='$'+Number(this.value).toLocaleString()" />
         </div>
         <div id="mapper-box" style="font-size:12px;color:var(--muted);">
           Select a CSV file to preview headers and confirm column mapping.
         </div>
         <div style="margin-top:14px;">
-          <button class="btn primary" id="run-analyze-btn" onclick="runRealAnalysis()" disabled>Run Live Fraud Analysis (SQL + Graph + ML)</button>
+          <button class="btn primary" id="run-analyze-btn" onclick="runRealAnalysis()" disabled>3. Analyze transactions</button>
         </div>
-        <div id="analyze-summary" style="margin-top:12px;"></div>
+        <div id="analyze-summary" role="status" style="margin-top:12px;"></div>
       </div>
     </div>
   </section>
@@ -325,7 +426,7 @@ def generate_web_console(
       <div class="card" style="max-height:620px;overflow-y:auto;">
         <h2 id="panel-title">Account Inspector</h2>
         <div id="node-detail" style="font-size:12px;color:var(--muted);">Click any node to inspect SQL + Graph + GNN signals, reason codes, and record an investigator triage decision.</div>
-        <h2 style="margin-top:16px;">Isolated Fraud Rings</h2>
+        <h2 style="margin-top:16px;">Possible rings</h2>
         <div style="max-height:230px;overflow-y:auto;">
           <table id="ring-table"><thead><tr><th>Ring</th><th>Size</th><th>Avg</th><th>Volume</th></tr></thead><tbody></tbody></table>
         </div>
@@ -345,7 +446,7 @@ def generate_web_console(
         <div style="font-size:11px;color:var(--muted);margin-top:6px;" id="benford-meta">Compares observed leading-digit frequencies (1–9) against theoretical Benford expectation log₁₀(1 + 1/d). Fabricated/round amounts elevate MAD above 0.015.</div>
       </div>
       <div class="card">
-        <h2>Structuring / Reporting-Threshold Histogram</h2>
+        <h2>Payments near the reporting limit</h2>
         <canvas id="hist-canvas" class="chart"></canvas>
         <div style="font-size:11px;color:var(--muted);margin-top:6px;">Amber/crimson bars highlight the 75%–100% structuring band right below the reporting threshold.</div>
       </div>
@@ -355,7 +456,7 @@ def generate_web_console(
       <canvas id="timeline-canvas" class="chart"></canvas>
     </div>
     <div class="card">
-      <h2>Detected Directed Round-Trip Cycles (Layering Loops)</h2>
+      <h2>Transfers that return to the starting account</h2>
       <div style="max-height:290px;overflow-y:auto;">
         <table id="cycles-table"><thead><tr><th>Cycle ID</th><th>Hops</th><th>Directed Flow Path</th><th>Total Volume</th><th>Duration (h)</th></tr></thead><tbody></tbody></table>
       </div>
@@ -368,7 +469,7 @@ def generate_web_console(
       <div class="card" style="max-height:620px;overflow-y:auto;">
         <h2>SQLite Schema</h2>
         <div id="schema-list" style="font-size:11.5px;color:var(--muted);">Loading live schema...</div>
-        <h2 style="margin-top:14px;">Typology Templates</h2>
+        <h2 style="margin-top:14px;">Saved queries</h2>
         <div id="sql-templates" style="display:flex;flex-direction:column;gap:5px;"></div>
       </div>
       <div class="card">
@@ -396,7 +497,7 @@ LIMIT 20;</textarea>
   <section id="view-scorer" class="view">
     <div class="scorer-grid">
       <div class="card">
-        <h2>Real-Time Event Scoring (<code>POST /api/v1/score</code>)</h2>
+        <h2>Transaction details</h2>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;">
           <button class="btn" onclick="applyPreset('normal')">Normal Retail</button>
           <button class="btn" onclick="applyPreset('smurf')">Smurfing</button>
@@ -424,13 +525,13 @@ LIMIT 20;</textarea>
       </div>
 
       <div class="card">
-        <h2>Server Risk Assessment</h2>
+        <h2>Risk score</h2>
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <div><div class="gauge" id="sc-gauge">0.0</div><div style="font-size:12px;color:var(--muted);">Composite Score (0–100)</div></div>
           <div style="text-align:right;"><span class="pill" id="sc-tier" style="font-size:13px;padding:5px 12px;">LOW</span><div style="font-size:12px;margin-top:6px;">Action: <b id="sc-action">AUTO_APPROVE</b></div><div style="font-size:10.5px;color:var(--muted);margin-top:3px;" id="sc-source">Calling /api/v1/score...</div></div>
         </div>
         <div id="sc-bars" style="margin-top:14px;"></div>
-        <h3>Reason Codes</h3>
+        <h3>Why this score?</h3>
         <div id="sc-reasons"></div>
         <h3>cURL Command</h3>
         <pre class="sql-box" id="sc-curl" style="max-height:140px;"></pre>
@@ -442,24 +543,25 @@ LIMIT 20;</textarea>
   <section id="view-sar" class="view">
     <div class="card" style="margin-bottom:14px;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-        <h2 style="margin:0;border:none;padding:0;">Investigator Alert Queue &amp; Case Triage</h2>
+        <h2 style="margin:0;border:none;padding:0;">Account alerts</h2>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <input id="alert-search" placeholder="Search account or reason..." oninput="renderAlerts()" />
-          <select id="alert-tier" onchange="renderAlerts()"><option value="">All Tiers</option><option value="CRITICAL">CRITICAL</option><option value="HIGH">HIGH</option><option value="MEDIUM">MEDIUM</option><option value="LOW">LOW</option></select>
+          <input id="alert-search" aria-label="Find an alert" placeholder="Search account or reason..." oninput="renderAlerts()" />
+          <select id="alert-tier" aria-label="Filter by risk level" onchange="renderAlerts()"><option value="">All risk levels</option><option value="CRITICAL">CRITICAL</option><option value="HIGH">HIGH</option><option value="MEDIUM">MEDIUM</option><option value="LOW">LOW</option></select>
         </div>
       </div>
       <div style="max-height:380px;overflow-y:auto;">
-        <table id="alerts-table"><thead><tr><th>Account</th><th>Ring</th><th>Risk</th><th>Tier</th><th>Status</th><th>GNN</th><th>GBDT</th><th>Unsup</th><th>SQL</th><th>Volume</th><th>Reasons</th></tr></thead><tbody></tbody></table>
+        <p class="guide" id="queue-count" role="status"></p><table id="alerts-table"><thead><tr><th>Account</th><th>Ring</th><th>Risk</th><th>Tier</th><th>Status</th><th>GNN</th><th>GBDT</th><th>Unsup</th><th>SQL</th><th>Volume</th><th>Reasons</th></tr></thead><tbody></tbody></table>
       </div>
     </div>
     <div class="card">
-      <h2>Isolated Ring SAR Packets</h2>
+      <h2>Case summaries by ring</h2>
       <div id="sar-cards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;"></div>
     </div>
   </section>
 
   <!-- TAB 6: BENCHMARKS -->
   <section id="view-benchmarks" class="view">
+    <p class="guide" style="margin:0 0 16px">Hybrid model PR-AUC <b id="kpi-pr"></b> · <span id="kpi-pr-sub"></span></p>
     <div class="curve-grid">
       <div class="card"><h2>ROC Curves</h2><canvas id="roc-canvas" class="chart"></canvas></div>
       <div class="card"><h2>Precision-Recall Curves</h2><canvas id="pr-canvas" class="chart"></canvas></div>
@@ -480,6 +582,7 @@ const BASELINE = {data_json};
 let STATE = JSON.parse(JSON.stringify(BASELINE));
 let uploadedCsvText = '';
 let uploadedFileName = '';
+let usingSample = false;
 let apiOnline = false;
 let scoreTimer = null;
 
@@ -520,11 +623,13 @@ function setTriage(accId, status, note) {{
   if (selectedIdx !== null && STATE.nodes[selectedIdx]?.id === accId) inspectNode(selectedIdx);
 }}
 async function syncServerTriage() {{
+  const requestedDataset = STATE;
   try {{
     const url = '/api/v1/triage' + (STATE.dataset_id ? '?dataset_id=' + encodeURIComponent(STATE.dataset_id) : '');
     const r = await fetch(url);
     if (!r.ok) return;
     const d = await r.json();
+    if (STATE !== requestedDataset) return;
     const merged = {{ ...loadTriage(), ...(d.decisions || {{}}) }};
     localStorage.setItem(triageKey(), JSON.stringify(merged));
     renderAlerts();
@@ -532,11 +637,98 @@ async function syncServerTriage() {{
 }}
 
 // Tabs
+const guidance = {{
+  "overview": "See which accounts to review first.",
+  "upload": "Choose a CSV, check the columns, then run the analysis.",
+  "sar": "Search by account or warning sign. Select a linked account to see its network and record a decision.",
+  "graph": "Select an account to see its connections. Drag to move and scroll to zoom.",
+  "forensics": "Look for unusual amounts, timing and transfers that return to their starting account.",
+  "scorer": "Try a preset or edit the details to see how the risk score changes.",
+  "sql": "Choose a saved query or write a read-only query for the current dataset.",
+  "benchmarks": "Compare model performance on labeled data. These results do not predict future accuracy."
+}};
+function goToView(key) {{
+  document.querySelector('[data-tab="' + key + '"]').click();
+}}
+function openQueue(tier = '', account = '') {{
+  document.getElementById('alert-tier').value = tier;
+  document.getElementById('alert-search').value = account;
+  renderAlerts();
+  goToView('sar');
+}}
+function renderOverview() {{
+  const alerts = STATE.alerts || [];
+  const priority = document.getElementById('priority');
+  priority.replaceChildren();
+  const levels = {{CRITICAL:'#ff8491',HIGH:'#fac16d',MEDIUM:'#75c6ff',LOW:'#8297ad'}};
+  const readable = v => v.charAt(0) + v.slice(1).toLowerCase().replaceAll('_',' ');
+  const reasons = {{
+    CIRCULAR_CYCLE_DETECTED:'Money returned to the starting account',
+    SHARED_EMULATOR_CLUSTER:'Accounts share a simulated device',
+    DORMANT_BUST_OUT_SPIKE:'Activity jumped after a quiet period',
+    RAPID_PASS_THROUGH_MULE:'Money moved out quickly after arriving',
+    STRUCTURING_BELOW_THRESHOLD:'Repeated payments below the reporting limit',
+    HIGH_GNN_RISK_NEIGHBORHOOD:'Connected to other high-risk accounts',
+    ANOMALOUS_GRAPH_TOPOLOGY:'Unusual pattern of account connections'
+  }};
+  if (!alerts.length) priority.textContent = 'No alerts in this dataset.';
+  [...alerts].sort((a,b)=>b.risk-a.risk).slice(0,5).forEach(a=>{{
+    const row = document.createElement('button');
+    row.className = 'account';
+    const reason = a.reasons?.[0] || 'Review account activity';
+    row.innerHTML = '<span><b></b><small></small></span><span class="pill"></span><strong></strong><em aria-hidden="true">›</em>';
+    row.querySelector('b').textContent = a.account_id;
+    row.querySelector('small').textContent = reasons[reason] || readable(reason);
+    const pill = row.querySelector('.pill');
+    pill.textContent = readable(a.tier);
+    pill.classList.add('tier-' + a.tier);
+    row.querySelector('strong').textContent = a.risk.toFixed(1);
+    row.onclick = () => openQueue('', a.account_id);
+    priority.append(row);
+  }});
+  const distribution = document.getElementById('distribution');
+  distribution.replaceChildren();
+  document.getElementById('total').textContent = alerts.length.toLocaleString();
+  const segments = [];
+  let offset = 0;
+  for (const [tier,color] of Object.entries(levels)) {{
+    const count = alerts.filter(a=>a.tier===tier).length;
+    const end = offset + 100 * count / (alerts.length || 1);
+    if (count) segments.push(color+' '+offset+'% '+end+'%');
+    offset = end;
+    const button = document.createElement('button');
+    button.className = 'risk-line';
+    button.innerHTML = '<i style="background:'+color+'"></i>'+readable(tier)+'<b>'+count.toLocaleString()+'</b> ›';
+    button.onclick = () => openQueue(tier);
+    distribution.append(button);
+  }}
+  document.querySelector('.wheel').style.background = segments.length ? 'conic-gradient('+segments.join(',')+')' : 'var(--border)';
+}}
+document.addEventListener('click',event=>{{
+  if (!event.target.closest('summary')) document.querySelector('.exports').open = false;
+}});
+document.addEventListener('keydown',event=>{{
+  if (event.key === 'Escape') document.querySelector('.exports').open = false;
+}});
+document.getElementById('dropzone').onkeydown = e=>{{
+  if (e.key==='Enter' || e.key===' ') {{
+    e.preventDefault();
+    document.getElementById('csv-file').click();
+  }}
+}};
+
 document.querySelectorAll('.tab').forEach(btn => {{
   btn.onclick = () => {{
     document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
     btn.classList.add('active');
+    document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-current',String(b===btn)));
+    document.getElementById('view-title').textContent = btn.textContent;
+    document.getElementById('view-help').textContent = guidance[btn.dataset.tab];
+    document.getElementById('import-action').hidden = btn.dataset.tab === 'upload';
+    btn.scrollIntoView({{inline:'nearest',block:'nearest'}});
+    window.scrollTo(0,0);
+    document.getElementById('view-title').focus({{preventScroll:true}});
     document.getElementById('view-' + btn.dataset.tab).classList.add('active');
     if (btn.dataset.tab === 'graph') resizeGraph();
     if (btn.dataset.tab === 'benchmarks') drawCurves();
@@ -561,9 +753,10 @@ function handleFile(file) {{
   const reader = new FileReader();
   reader.onload = ev => {{
     uploadedCsvText = String(ev.target.result || '');
+    usingSample = false;
     uploadedFileName = file.name;
     buildColumnMapper(uploadedCsvText);
-    document.getElementById('upload-status').innerHTML = `<div class="alert-box alert-ok">Loaded <b>${{esc(file.name)}}</b> (${{(file.size/1024).toFixed(1)}} KB). Confirm mapping and click <b>Run Live Fraud Analysis</b>.</div>`;
+    document.getElementById('upload-status').innerHTML = `<div class="alert-box alert-ok">Loaded <b>${{esc(file.name)}}</b> (${{(file.size/1024).toFixed(1)}} KB). Check the columns, then select <b>Analyze transactions</b>.</div>`;
   }};
   reader.readAsText(file);
 }}
@@ -605,6 +798,7 @@ async function loadSampleIntoUploader() {{
     const r = await fetch('/api/v1/sample-csv');
     if (!r.ok) throw new Error('HTTP ' + r.status);
     uploadedCsvText = await r.text();
+    usingSample = true;
     uploadedFileName = 'fraudgraph_sample_transactions.csv';
     buildColumnMapper(uploadedCsvText);
     await runRealAnalysis();
@@ -616,7 +810,7 @@ async function loadSampleIntoUploader() {{
 async function runRealAnalysis() {{
   if (!uploadedCsvText) return;
   const btn = document.getElementById('run-analyze-btn');
-  btn.disabled = true; btn.textContent = 'Analyzing (SQLite + Graph + ML)...';
+  btn.disabled = true; btn.textContent = 'Analyzing transactions…';
   const mapping = {{}};
   MAP_FIELDS.forEach(f => {{ const el = document.getElementById('map-' + f); if (el && el.value) mapping[f] = el.value; }});
   const thr = +document.getElementById('ana-threshold').value;
@@ -638,19 +832,23 @@ async function runRealAnalysis() {{
     refreshSchema();
     drawForensics();
     document.getElementById('analyze-summary').innerHTML =
-      `<div class="alert-box alert-ok"><b>Live Analysis Complete in ${{ms}} ms!</b><br/>Mode: <b>${{esc(data.mode)}}</b> &middot; Accounts: <b>${{data.summary.num_accounts}}</b> &middot; Tx: <b>${{data.summary.num_transactions}}</b><br/>Rings Found: <b>${{data.summary.detected_candidate_rings}}</b> &middot; DFS Cycles: <b>${{data.summary.dfs_directed_cycles}}</b> &middot; Critical Alerts: <b>${{data.summary.critical_alerts}}</b><br/>Benford MAD: <b>${{data.forensics?.benford?.mad ?? 'N/A'}}</b> (${{esc(data.forensics?.benford?.conformity || '')}})<br/>All tabs now reflect <b>your uploaded data</b>.</div>`;
+      '<div class="alert-box alert-ok">Analysis complete in ' + ms + ' ms. Your results are ready.</div>';
+    goToView('overview');
   }} catch (err) {{
     document.getElementById('analyze-summary').innerHTML = `<div class="alert-box alert-err">Analysis failed: ${{esc(err.message)}}</div>`;
   }} finally {{
-    btn.disabled = false; btn.textContent = 'Run Live Fraud Analysis (SQL + Graph + ML)';
+    btn.disabled = false; btn.textContent = '3. Analyze transactions';
   }}
 }}
 
 function resetBaseline() {{
+  fi.value = '';
+  document.getElementById('mapper-box').textContent = 'Select a file to check the columns.';
+  document.getElementById('run-analyze-btn').disabled = true;
   STATE = JSON.parse(JSON.stringify(BASELINE));
   uploadedCsvText = ''; uploadedFileName = '';
   document.getElementById('analyze-summary').innerHTML = '';
-  document.getElementById('upload-status').innerHTML = '<div class="alert-box alert-ok">Reset to baseline warehouse.</div>';
+  document.getElementById('upload-status').innerHTML = '<div class="alert-box alert-ok">Demo data restored.</div>';
   hydrateAllViews();
   refreshSchema();
   loadForensics();
@@ -774,6 +972,7 @@ document.getElementById('node-search').addEventListener('keydown', e => {{
 
 // --- LIVE SQL CONSOLE ---
 async function refreshSchema() {{
+  const requestedDataset = STATE;
   const el = document.getElementById('schema-list');
   document.getElementById('sql-db-lbl').textContent = 'DB: ' + (STATE.dataset_id || 'default');
   try {{
@@ -781,6 +980,7 @@ async function refreshSchema() {{
     const r = await fetch(url);
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const d = await r.json();
+    if (STATE !== requestedDataset) return;
     el.innerHTML = d.objects.map(o => `<div style="margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border)"><b>${{o.name}}</b> <span class="pill">${{o.type}}${{o.row_count!==null? ' ('+o.row_count.toLocaleString()+')':''}}</span><div style="font-size:10.5px;margin-top:2px">${{o.columns.slice(0,8).join(', ')}}${{o.columns.length>8?'...':''}}</div></div>`).join('');
   }} catch {{
     el.innerHTML = 'Connect to FastAPI server to inspect live SQLite schema.';
@@ -925,25 +1125,44 @@ function drawLinePlot(canvasId, xKey, yKey, xLbl, yLbl, diag) {{
 }}
 function drawCurves() {{ drawLinePlot('roc-canvas','fpr','tpr','FPR','TPR',true); drawLinePlot('pr-canvas','recall','precision','Recall','Prec',false); }}
 
+function reviewAccount(index) {{
+  goToView('graph');
+  document.querySelector('#filters button').click();
+  resetView();
+  inspectNode(index);
+  document.getElementById('panel-title').scrollIntoView({{block:'nearest'}});
+}}
 function renderAlerts() {{
   const q = (document.getElementById('alert-search').value || '').trim().toLowerCase();
   const tier = document.getElementById('alert-tier').value;
   const triage = loadTriage();
-  const rows = (STATE.alerts || []).filter(a => (!tier || a.tier===tier) && (!q || a.account_id.toLowerCase().includes(q) || a.ring.toLowerCase().includes(q) || a.reasons.join(' ').toLowerCase().includes(q)));
+  const rows = (STATE.alerts || []).filter(a => (!tier || a.tier===tier) && (!q || a.account_id.toLowerCase().includes(q) || String(a.ring || '').toLowerCase().includes(q) || a.reasons.join(' ').toLowerCase().includes(q)));
+  document.getElementById('queue-count').textContent = rows.length ? 'Showing ' + Math.min(rows.length,120) + ' of ' + rows.length + ' matching alerts' : 'No matching alerts. Try another account or risk level.';
   document.querySelector('#alerts-table tbody').innerHTML = rows.slice(0, 120).map(a => {{
     const st = triage[a.account_id]?.status || 'OPEN';
-    return `<tr><td><b>${{esc(a.account_id)}}</b></td><td>${{esc(a.ring||'-')}}</td><td><b>${{a.risk.toFixed(1)}}</b></td><td><span class="pill tier-${{esc(a.tier)}}">${{esc(a.tier)}}</span></td><td><span class="pill status-${{esc(st)}}">${{esc(st)}}</span></td><td>${{a.gnn}}%</td><td>${{a.gbdt}}%</td><td>${{a.unsup}}%</td><td>${{a.sql}}%</td><td>$${{Math.round(a.vol).toLocaleString()}}</td><td>${{a.reasons.slice(0,2).map(r=>`<span class="pill">${{esc(r)}}</span>`).join('')}}</td></tr>`;
+    const index = STATE.nodes.findIndex(n => n.id === a.account_id);
+    const name = index < 0 ? esc(a.account_id) : '<button class="link" onclick="reviewAccount('+index+')">'+esc(a.account_id)+' ↗</button>';
+    return `<tr><td><b>${{name}}</b></td><td>${{esc(a.ring||'-')}}</td><td><b>${{a.risk.toFixed(1)}}</b></td><td><span class="pill tier-${{esc(a.tier)}}">${{esc(a.tier)}}</span></td><td><span class="pill status-${{esc(st)}}">${{esc(st)}}</span></td><td>${{a.gnn}}%</td><td>${{a.gbdt}}%</td><td>${{a.unsup}}%</td><td>${{a.sql}}%</td><td>$${{Math.round(a.vol).toLocaleString()}}</td><td>${{a.reasons.slice(0,2).map(r=>`<span class="pill">${{esc(r)}}</span>`).join('')}}</td></tr>`;
   }}).join('');
 }}
 
 function hydrateAllViews() {{
-  document.getElementById('ds-badge').textContent = STATE.dataset_label || 'Active Dataset';
+  activeTypology = 'all';
+  selectedIdx = null;
+  resetView();
+  document.getElementById('node-search').value = '';
+  document.getElementById('panel-title').textContent = 'Account details';
+  document.getElementById('node-detail').textContent = 'Select an account to see warning signs and record your decision.';
+  renderOverview();
+  document.getElementById('alert-tier').value = '';
+  document.getElementById('alert-search').value = '';
+  document.getElementById('ds-badge').textContent = !STATE.dataset_id ? 'Demo data' : usingSample ? 'Sample data' : 'File · ' + uploadedFileName;
   const s = STATE.summary || {{}};
   document.getElementById('kpi-acc').textContent = (s.num_accounts || 0).toLocaleString();
   document.getElementById('kpi-tx').textContent = (s.num_transactions || 0).toLocaleString() + ' transactions';
   const crit = (STATE.alerts || []).filter(a => a.tier === 'CRITICAL' || a.tier === 'HIGH').length;
   document.getElementById('kpi-crit').textContent = crit;
-  document.getElementById('kpi-cycles').textContent = (s.dfs_directed_cycles !== undefined ? s.dfs_directed_cycles + ' DFS cycles' : 'Coordinated alert queue');
+  document.getElementById('kpi-cycles').textContent = 'Of ' + (STATE.alerts || []).length + ' alerts in the queue';
   document.getElementById('kpi-rings').textContent = s.detected_candidate_rings ?? (STATE.rings || []).length;
   const hM = STATE.models?.['FraudGraph Hybrid Ensemble'] || STATE.models?.['Hybrid Ensemble'];
   document.getElementById('kpi-pr').textContent = hM ? hM.pr_auc.toFixed(3) : 'N/A';
@@ -965,7 +1184,7 @@ function hydrateAllViews() {{
     rBody.appendChild(tr);
   }});
   document.getElementById('sar-cards').innerHTML = (STATE.rings || []).slice(0, 12).map(r =>
-    `<div class="card" style="background:var(--panel-2)"><div style="display:flex;justify-content:space-between"><b>${{r.detected_ring_id}}</b><span class="pill tier-CRITICAL">Max ${{r.max_risk_score}}</span></div><div style="font-size:12px;color:var(--muted);margin:5px 0">${{r.size}} accounts &middot; ${{r.internal_tx_edges}} tx &middot; ${{r.internal_infra_edges}} infra &middot; $${{Math.round(r.internal_volume_usd).toLocaleString()}}</div><div style="font-size:11px">Top: <b>${{(r.member_accounts||[]).slice(0,3).join(', ')}}</b></div></div>`
+    `<div class="card" style="background:var(--panel-2)"><div style="display:flex;justify-content:space-between"><b>${{r.detected_ring_id}}</b><span class="pill tier-CRITICAL">Max ${{r.max_risk_score}}</span></div><div style="font-size:12px;color:var(--muted);margin:5px 0">${{r.size}} accounts &middot; ${{r.internal_tx_edges}} tx &middot; ${{r.internal_infra_edges}} infra &middot; $${{Math.round(r.internal_volume_usd).toLocaleString()}}</div><div style="font-size:11px">Top: <b>${{(r.member_accounts||[]).slice(0,3).map(esc).join(', ')}}</b></div></div>`
   ).join('');
 
   const bBody = document.querySelector('#bench-table tbody'); bBody.innerHTML = '';
@@ -1089,10 +1308,12 @@ function printSARReport() {{
 }}
 
 async function loadForensics() {{
+  const requestedDataset = STATE;
   try {{
     const url = '/api/v1/forensics' + (STATE.dataset_id ? '?dataset_id=' + encodeURIComponent(STATE.dataset_id) : '');
     const r = await fetch(url); if (!r.ok) return;
     const d = await r.json();
+    if (STATE !== requestedDataset) return;
     STATE.forensics = {{ benford: d.benford, daily_timeline: d.daily_timeline, amount_histogram: d.amount_histogram }};
     STATE.cycles = d.cycles || [];
     drawForensics();
@@ -1101,18 +1322,19 @@ async function loadForensics() {{
 
 // Health check & boot
 fetch('/health').then(r => r.ok ? r.json() : null).then(d => {{
+  if (!d || d.status !== 'ok') throw new Error('Unavailable');
   if (d && d.status === 'ok') {{
     apiOnline = true;
     const b = document.getElementById('mode-badge');
     b.className = 'badge live';
-    b.textContent = '● Live API v' + d.version + ' (' + d.runtime + ')';
-    document.getElementById('kpi-eng-sub').textContent = 'Python ' + d.python + ' · SQLite ' + d.sqlite;
+    b.textContent = '● Connected';
+    b.title = 'API ' + d.version + ' · Python ' + d.python + ' · SQLite ' + d.sqlite;
     refreshSchema();
     loadForensics();
     syncServerTriage();
   }}
 }}).catch(() => {{
-  document.getElementById('mode-badge').textContent = '● Offline Snapshot';
+  document.getElementById('mode-badge').textContent = 'Offline · saved data';
 }});
 
 hydrateAllViews();

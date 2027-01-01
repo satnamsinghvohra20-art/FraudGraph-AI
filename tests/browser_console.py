@@ -1,0 +1,46 @@
+"""Exercise the real FastAPI console against the bundled synthetic sample."""
+from playwright.sync_api import expect, sync_playwright
+
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch()
+    for width in (1440, 390):
+        page = browser.new_page(viewport={"width": width, "height": 900})
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.on("console", lambda message: print(message.text) if message.type == "error" else None)
+        page.on("response", lambda response: errors.append((response.url, response.status))
+                if response.status >= 400 and "/api/" in response.url else None)
+        page.goto("http://127.0.0.1:8000/")
+        expect(page.locator("#mode-badge")).to_contain_text("Connected")
+        expect(page.locator("#ds-badge")).to_have_text("Demo data")
+        account = page.locator(".account b").first.inner_text()
+        page.locator(".account").first.click()
+        expect(page.locator("#alert-search")).to_have_value(account)
+        expect(page.locator("#alerts-table tbody")).to_contain_text(account)
+        page.locator("#alerts-table tbody button").first.click()
+        expect(page.locator("#panel-title")).to_contain_text(account)
+        page.locator('[data-tab="overview"]').click()
+        page.locator(".risk-line").first.click()
+        expect(page.locator("#alert-tier")).to_have_value("CRITICAL")
+        for tab in ("graph", "forensics", "sql", "scorer", "benchmarks", "sar", "overview", "upload"):
+            page.locator(f'[data-tab="{tab}"]').click()
+            expect(page.locator(f"#view-{tab}")).to_be_visible()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width, tab)
+        expect(page.locator("#run-analyze-btn")).to_be_disabled()
+        if width == 1440:
+            page.get_by_text("Try sample data", exact=True).click()
+            try:
+                expect(page.locator("#ds-badge")).to_have_text("Sample data", timeout=90000)
+            except AssertionError:
+                print(page.locator("#analyze-summary").text_content(), page.locator("#upload-status").text_content(), errors)
+                raise
+            expect(page.locator("#view-overview")).to_be_visible()
+            page.locator("#import-action").click()
+            page.get_by_text("Restore demo", exact=True).click()
+            expect(page.locator("#run-analyze-btn")).to_be_disabled()
+            expect(page.locator("#ds-badge")).to_have_text("Demo data")
+        page.wait_for_load_state("networkidle")
+        assert not errors, errors
+        page.close()
+    browser.close()

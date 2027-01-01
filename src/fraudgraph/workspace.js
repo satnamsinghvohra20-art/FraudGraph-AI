@@ -212,7 +212,8 @@ function present(list,info){
   const merchant=info.kind==='merchant',statement=info.kind==='statement';
   $('gateway').hidden=$('setup').hidden=true;
   $('results').hidden=$('clear').hidden=false;
-  $('append').hidden=merchant;$('method').hidden=$('status').hidden=!merchant;
+  $('token').value='';
+  $('refresh').hidden=!merchant;$('append').hidden=merchant;$('method').hidden=$('status').hidden=!merchant;
   if(merchant){
     options('method','All methods','method');options('status','All statuses','status');
     $('summary').textContent='Gross captured includes refunded payments. Net excludes recorded refunds, before fees. Failed and pending attempts are included in behavior checks. '+info.non_inr+' non-INR records excluded.';
@@ -298,8 +299,15 @@ function configure(){
   $('connection').textContent=ready?'Configured · awaiting sign-in':'Setup required';
   $('config').textContent=ready?' Use your private workspace token.':' Set RAZORPAY_'+mode.toUpperCase()+'_KEY_ID, RAZORPAY_'+mode.toUpperCase()+'_KEY_SECRET and FRAUDGRAPH_'+mode.toUpperCase()+'_TOKEN on the server.';
   $('sync').disabled=!ready||busy;$('token').disabled=!ready||busy;
-  $('mode').disabled=$('period').disabled=$('browse').disabled=$('analyze').disabled=busy;
+  $('mode').disabled=$('period').disabled=busy||settings?.kind==='merchant';
+  $('browse').disabled=$('analyze').disabled=$('refresh').disabled=busy;
 }
+$('refresh').onclick=()=>{
+  $('gateway').hidden=false;
+  $('config').textContent=' Re-enter your workspace token. A refresh replaces the rolling window. Export decisions first to keep records that age out.';
+  $('sync').textContent='Refresh snapshot';
+  $('token').focus();
+};
 $('mode').onchange=()=>{$('token').value='';message();configure()};
 fetch('/api/v1/sources',{cache:'no-store'}).then(r=>r.json()).then(data=>{modes=data;configure()}).catch(()=>{$('connection').textContent='Source status unavailable'});
 $('sync').onclick=async()=>{
@@ -311,7 +319,13 @@ $('sync').onclick=async()=>{
     const data=await r.json();
     if(!r.ok)fail(data.detail||'Payment retrieval failed.');
     if(mode!==data.mode)fail('Environment mismatch.');
-    present(data.payments.map(t=>({...t,timed:true,decision:'Open'})),{...data,kind:'merchant',hours,currency:'INR'});
+    const prior=new Map(session.map(t=>[t.ref,t]));
+    const records=data.payments.map(t=>{
+      const old=prior.get(t.ref);
+      const unchanged=old&&old.amount===t.amount&&old.refunded===t.refunded&&old.status===t.status;
+      return {...t,timed:true,decision:unchanged?old.decision:'Open'};
+    });
+    present(records,{...data,kind:'merchant',hours,currency:'INR'});
   }catch(e){message(e.message)}
   finally{busy=false;configure()}
 };

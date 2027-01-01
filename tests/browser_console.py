@@ -30,6 +30,44 @@ with sync_playwright() as pw:
         page.locator("#analyze").click()
         expect(page.locator("#message")).to_contain_text("repeated")
         expect(page.locator("#count")).to_have_text("20")
+        # Exercise each mode without sending merchant credentials to a provider.
+        page.route("**/api/v1/sources", lambda route: route.fulfill(json={"test": True, "live": True}))
+        for mode in ("test", "live"):
+            def snapshot(route):
+                assert route.request.headers.get("authorization") == "Bearer fixture-" + mode
+                assert route.request.method == "GET"
+                payments = [
+                    dict(ref="pay_1", amount=12500, refunded=2500, status="captured", method="upi"),
+                    dict(ref="pay_2", amount=30000, refunded=0, status="failed", method="card"),
+                    dict(ref="pay_3", amount=7500, refunded=7500, status="refunded", method="netbanking"),
+                    dict(ref="pay_4", amount=10000, refunded=0, status="authorized", method="wallet"),
+                ]
+                for item in payments:
+                    item.update({"from": None, "to": "Merchant", "ms": 1799999999000})
+                route.fulfill(json={"payments": payments, "mode": mode, "non_inr": 0,
+                                    "retrieved": "2027-01-01T00:00:00Z"})
+
+            page.route("**/api/v1/merchant/" + mode + "**", snapshot)
+            page.reload()
+            page.locator("#mode").select_option(mode)
+            page.locator("#token").fill("fixture-" + mode)
+            page.locator("#sync").click()
+            expect(page.locator("#source")).to_contain_text(mode.upper())
+            expect(page.locator("#token")).to_have_value("")
+            expect(page.locator("#out")).to_contain_text("200.00")
+            expect(page.locator("#incoming")).to_contain_text("100.00")
+            page.locator("#status").select_option("failed")
+            expect(page.locator("#rows tr")).to_have_count(1)
+            expect(page.locator("#rows")).to_contain_text("pay_2")
+            page.locator("#rows select").first.select_option("Reviewed")
+            page.locator("#refresh").click()
+            page.locator("#token").fill("fixture-" + mode)
+            page.locator("#sync").click()
+            expect(page.locator("#gateway")).to_be_hidden()
+            page.locator("#filter").select_option("reviewed")
+            expect(page.locator("#rows tr")).to_have_count(1)
+            expect(page.locator("#rows")).to_contain_text("pay_2")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         page.goto("http://127.0.0.1:8000/demo")
         expect(page.locator("#mode-badge")).to_contain_text("Connected")
         expect(page.locator("#ds-badge")).to_have_text("Demo data")

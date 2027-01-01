@@ -101,7 +101,7 @@ td select{padding:6px}
 </section>
 <section id="results" hidden>
 <div class="stats"><article><small>Transactions</small><b id="count"></b></article><article><small id="out-label">Total transferred</small><b id="out"></b></article><article><small id="in-label">Accounts</small><b id="incoming"></b></article><article><small>Flagged for review</small><b id="flags"></b></article></div>
-<div class="panel"><div class="row"><h2>Review queue</h2><div class="actions"><button id="append">Add CSV</button><button id="export">Export decisions</button></div></div>
+<div class="panel"><div class="row"><h2>Review queue</h2><div class="actions"><button id="refresh" hidden>Refresh payments</button><button id="append">Add CSV</button><button id="export">Export decisions</button></div></div>
 <p id="summary"></p><p id="coverage"></p>
 <div class="actions" style="margin-top:16px"><select id="status" aria-label="Payment status" hidden></select><select id="method" aria-label="Payment method" hidden></select><input id="search" type="search" aria-label="Search transactions" placeholder="Account or reference"><select id="filter" aria-label="Show transactions"><option value="flagged">Flagged transactions</option><option value="all">All transactions</option><option value="open">Open flags</option><option value="reviewed">Reviewed</option></select></div>
 <div class="scroll"><table><thead><tr><th>Decision</th><th>Time (UTC)</th><th>From</th><th>To</th><th>Amount</th><th>Reference</th><th>Payment</th><th>Evidence</th></tr></thead><tbody id="rows"></tbody></table></div>

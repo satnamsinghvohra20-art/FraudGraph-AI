@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FraudGraph AI · Transaction review</title>
+<style>
+:root{color-scheme:dark;--bg:#09131f;--panel:#111f2e;--edge:#293d50;--text:#f0f6fc;--muted:#a9bed2;--green:#65e6c2;--warm:#ffd28c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,sans-serif}
+main,nav{width:min(1120px,92%);margin:auto}
+header{background:#0d1a29;border-bottom:1px solid var(--edge)}
+nav,.row,.brand,.actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+nav,.row{justify-content:space-between}
+nav{padding:19px 0}
+.brand{font-size:19px;letter-spacing:-.6px;font-weight:750;gap:9px}
+.brand svg{width:35px;height:35px}
+a,.brand span,.kicker{color:var(--green)}
+a{font-size:14px;text-underline-offset:4px}
+h1,h2,p{margin:0}h1{font-size:clamp(27px,4vw,40px);line-height:1.2;letter-spacing:-1.2px;margin:8px 0}
+h2{font-size:19px;letter-spacing:-.35px}
+p,small,label{color:var(--muted)}small{font-size:13px}
+.kicker{font-weight:650;letter-spacing:1.7px;font-size:11px;text-transform:uppercase}
+main{padding:36px 0 80px}
+.panel,article{border:1px solid var(--edge);border-radius:16px;background:var(--panel);padding:23px;margin-top:20px;min-width:0}
+#drop{border:1px dashed #417b78;border-radius:14px;background:#0f2b31;text-align:center;padding:36px 18px;margin:20px 0}
+#drop.over{outline:3px solid var(--green)}
+#drop svg{display:block;margin:0 auto 14px}
+button,select,input,.button{border:1px solid #36516a;background:#192c40;color:var(--text);border-radius:9px;padding:11px 15px;font:inherit;font-size:14px;max-width:100%}
+button,.button,summary{cursor:pointer}
+button:hover,.button:hover{border-color:var(--green)}
+.primary{background:var(--green);color:#09252a;font-weight:700;border:1px solid transparent;display:inline-block}
+button:disabled{cursor:wait;opacity:.65}
+#drop p{margin:10px auto 18px}
+.grid,.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:16px}
+.grid{margin:20px 0}
+.grid select,.grid input{display:block;width:100%;margin-top:6px}
+.stats{margin-top:20px}
+article{margin:0;padding:17px 19px}
+article b{display:block;margin-top:7px;font-size:clamp(20px,2vw,27px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+article:last-child b,#message,.flag{color:var(--warm)}
+#message:not(:empty){margin-top:16px;padding:14px;border-left:3px solid var(--warm);background:#312a21}
+#message,#source,#file-name{overflow-wrap:anywhere}
+.footer{margin:18px 0;font-size:13px}
+details{margin-top:18px}summary{color:var(--green)}
+details p{margin:12px 0}
+.scroll{overflow:auto;margin-top:17px}
+table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap;font-size:14px}
+th,td{padding:13px 10px;border-bottom:1px solid var(--edge)}
+th{color:var(--muted);font-weight:500}
+td:last-child{max-width:340px;white-space:normal;min-width:165px}
+td select{padding:6px}
+#pager{margin-top:18px}
+#model-result{margin-top:10px;color:var(--green)}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid #9fc9ff;outline-offset:3px}
+@media(max-width:650px){.panel{padding:16px}.stats{grid-template-columns:1fr 1fr;gap:8px}article{padding:12px}main{padding-top:24px}.actions{gap:9px}.actions>*{flex:auto}.scroll{margin-right:-16px}}
+</style>
+</head>
+<body>
+<header><nav><div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#65e6c2"/><path d="M18 9 9 25h18Z" stroke="#0a2630" stroke-width="2" fill="none"/><g fill="#0a2630"><circle cx="18" cy="9" r="4"/><circle cx="9" cy="25" r="4"/><circle cx="27" cy="25" r="4"/></g></svg>FraudGraph <span>AI</span></div>
+<a href="/demo" target="_blank" rel="noopener">Open demo separately ↗</a></nav></header>
+<main>
+<div class="row"><div><div class="kicker">Transaction workspace</div><h1>Review transactions</h1></div>
+<button id="clear" hidden>Clear session</button></div>
+<p id="source" role="status">No transactions loaded. Choose a payment source below.</p>
+<div id="message" role="alert"></div>
+<section class="panel" id="gateway">
+<div class="row"><h2>Razorpay payments</h2><small id="connection">Checking configuration…</small></div>
+<p>Review a read-only snapshot of INR payments across all methods. Select Live for actual payments or Test for simulations.</p>
+<div class="grid">
+<label>Environment<select id="mode"><option value="live">Live</option><option value="test">Test · simulated</option></select></label>
+<label>Created during<select id="period"><option value="1">Last hour</option><option value="24" selected>Last 24 hours</option><option value="168">Last 7 days</option><option value="720">Last 30 days</option></select></label>
+<label>Workspace access token<input type="password" autocomplete="off" id="token" placeholder="Not your Razorpay secret"></label>
+</div>
+<button class="primary" id="sync" disabled>Fetch payments</button>
+<small id="config"></small>
+</section>
+<section class="panel" id="setup">
+<h2>Import an authorized export</h2>
+<p>Start with a transfer ledger or a bank statement. Files are read in this browser.</p>
+<div id="drop">
+<svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="#65e6c2" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M22 29V6M12 16 22 6l10 10M6 28v9h32v-9"/></svg>
+<h2 id="file-name">Drop a CSV file here</h2><p>UTF-8 · Up to 5 MB and 25,000 transactions</p>
+<input hidden id="file" type="file" accept=".csv,text/csv"><button id="browse" class="primary">Choose CSV</button>
+</div>
+<div id="mapping" hidden>
+<h2>Confirm the columns</h2>
+<p>Use a single currency per file. Dates must include a year. Times without a zone use the offset below.</p>
+<div class="grid">
+<label>File type<select id="kind"><option value="ledger">Transfers between accounts</option><option value="statement">One account · debit and credit</option></select></label>
+<label>Currency<select id="currency"><option>INR</option><option>USD</option><option>EUR</option><option>GBP</option><option>AED</option></select></label>
+<label>Time zone offset<select id="zone"><option value="+05:30">India (UTC +05:30)</option><option value="+00:00">UTC</option><option value="+04:00">UAE (UTC +04:00)</option></select></label>
+<label>Date order<select id="order"><option value="day">DD/MM/YYYY or ISO</option><option value="month">MM/DD/YYYY or ISO</option></select></label>
+</div>
+<div class="grid" id="columns"></div>
+<div class="actions"><button class="primary" id="analyze">Analyze in browser</button><button id="cancel">Cancel</button></div>
+</div>
+<div class="row"><button id="template">Download blank CSV template</button><small>Only use records you’re authorized to review.</small></div>
+<details><summary>Which fields do I need?</summary><p>For transfers, include the date, sender, recipient and positive amount. For a statement, include the date and separate debit and credit columns. A stable counterparty ID enables network checks. A unique reference enables duplicate checks. Use pseudonyms when possible.</p><p>Only completed payments should be included. Export a CSV from your bank or payment gateway. Passwords, OTPs and card details are never required.</p></details>
+</section>
+<section id="results" hidden>
+<div class="stats"><article><small>Transactions</small><b id="count"></b></article><article><small id="out-label">Total transferred</small><b id="out"></b></article><article><small id="in-label">Accounts</small><b id="incoming"></b></article><article><small>Flagged for review</small><b id="flags"></b></article></div>
+<div class="panel"><div class="row"><h2>Review queue</h2><div class="actions"><button id="append">Add CSV</button><button id="export">Export decisions</button></div></div>
+<p id="summary"></p><p id="coverage"></p>
+<div class="actions" style="margin-top:16px"><select id="status" aria-label="Payment status" hidden></select><select id="method" aria-label="Payment method" hidden></select><input id="search" type="search" aria-label="Search transactions" placeholder="Account or reference"><select id="filter" aria-label="Show transactions"><option value="flagged">Flagged transactions</option><option value="all">All transactions</option><option value="open">Open flags</option><option value="reviewed">Reviewed</option></select></div>
+<div class="scroll"><table><thead><tr><th>Decision</th><th>Time (UTC)</th><th>From</th><th>To</th><th>Amount</th><th>Reference</th><th>Payment</th><th>Evidence</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="row" id="pager"><small id="range"></small><div class="actions"><button id="prev">Previous</button><button id="next">Next</button></div></div>
+<details><summary>How are payments flagged?</summary><p>Checks look for repeated transfers of the same amount within ten minutes, reversed transfers within an hour, five or more payments from one account in ten minutes, and five distinct senders or recipients within an hour. Amounts at least five times the median of 10 or more previous payments by that sender are also flagged. Time-based checks require explicit times. Unknown counterparties are excluded from link checks.</p></details>
+</div>
+<div class="panel"><h2>Optional anomaly analysis</h2><p>Compare 20 or more payments with Isolation Forest. This sends relative amounts, timing gaps and connection counts to the server. No file, account IDs, references or absolute dates are sent. Use only if permitted. Higher scores indicate more unusual patterns within this batch, not fraud probabilities.</p><div id="model-result" role="status"></div><button id="model">Run server analysis</button></div>
+</section>
+<p class="footer">Flags are leads for review, not proof of fraud. Export your decisions before leaving. Closing or reloading clears this workspace.</p>
+</main>
+<script src="/workspace.js" defer></script>
+</body></html>

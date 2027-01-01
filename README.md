@@ -1,4 +1,25 @@
-# FraudGraph AI v3.2
+# FraudGraph AI
+
+## Transaction workspace
+
+The FastAPI routes `/` and `/dashboard` start empty. Use a local CSV or a read-only Razorpay snapshot. The previous seeded console stays separate at `/demo`. Legacy analysis, SQL, triage and report routes belong to that sandbox. Never submit sensitive information to those routes. GitHub Pages hosts a static demo only.
+
+### Razorpay setup
+
+In the Vercel project environment settings, configure each environment you need. Keep live credentials scoped to Production. Redeploy after changing variables.
+
+| Mode | Server key ID | Server key secret | Separate private workspace token |
+| --- | --- | --- | --- |
+| Test | RAZORPAY_TEST_KEY_ID | RAZORPAY_TEST_KEY_SECRET | FRAUDGRAPH_TEST_TOKEN |
+| Live | RAZORPAY_LIVE_KEY_ID | RAZORPAY_LIVE_KEY_SECRET | FRAUDGRAPH_LIVE_TOKEN |
+
+Use matching [Razorpay API keys](https://razorpay.com/docs/api/authentication/) with the rzp_test_ or rzp_live_ prefix. Generate a different access token for each mode locally with `python -c "import secrets; print(secrets.token_urlsafe(48))"`. Use only the corresponding workspace token in the browser. Never commit keys or enter provider secrets in the website. Anyone with that token can read the mode's payments. Rotate it to revoke access. This single-merchant workspace has no per-user permissions or persistent audit history.
+
+Select the environment and time window, then fetch payments. The server uses [GET /v1/payments](https://razorpay.com/docs/api/payments/fetch-all-payments/) with a fixed window and pages of 100, rejecting partial snapshots above 1,000 payments. All methods and statuses are retained for INR. Totals include gross captured and refunded payments less recorded refunds for net. They do not represent bank settlements. Method and status filters affect the table only. Payer aliases are local to each response and may refer to a customer, UPI address or card, not a verified person. Export decisions before clearing and fetching another snapshot. No automatic polling, webhooks or financial write operations are enabled.
+
+CSV review accepts a single currency and runs locally in memory. Add more rows for the same ledger with distinct transaction references. Server outlier scoring is optional and uses only relative numerical features. Scores are batch-specific. Review exports contain sensitive identifiers. Keep them private. Verify with test mode before using live records. The public demo and bearer-token reader are not an enterprise compliance or fraud prevention system.
+
+## Advanced demo and research pipeline
 
 > **Real-time coordinated financial fraud detection platform — upload any real transaction CSV (PaySim, bank wires, UPI/P2P, card logs), run Benford forensics & PSI drift checks, query a live SQLite warehouse, execute sparse graph algorithms + GraphSAGE-3x GNN, and triage fraud rings in production.**
 

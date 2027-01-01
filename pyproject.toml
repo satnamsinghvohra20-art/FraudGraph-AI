@@ -45,3 +45,7 @@ fraudgraph = "fraudgraph.cli:main"
 [tool.setuptools.packages.find]
 
 where = ["src"]
+
+
+[tool.setuptools.package-data]
+fraudgraph = ["workspace.html", "workspace.js"]

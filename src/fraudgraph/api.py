@@ -52,12 +52,15 @@ from fraudgraph.database import (
 from fraudgraph.graph_engine import detect_directed_cycles
 from fraudgraph.scoring import TransactionScoreRequest, score_transaction_batch, score_transaction_event
 from scipy import sparse
+from fraudgraph.merchant import router as merchant_router
 
 app = FastAPI(
     title="FraudGraph AI API",
     version="3.2.0",
     description="Real coordinated financial fraud detection engine: CSV upload, Benford forensics, PSI drift monitoring, cycle explorer, live SQLite SQL console, batch scoring, triage API, and GraphSAGE-3x GNN.",
 )
+
+app.include_router(merchant_router)
 
 app.add_middleware(
     CORSMiddleware,
@@ -191,7 +194,22 @@ def _resolve_db(dataset_id: str | None = None, csv_text: str | None = None) -> P
 
 
 @app.get("/", response_class=HTMLResponse)
+@app.get("/dashboard", response_class=HTMLResponse)
 def root() -> FileResponse:
+    return FileResponse(Path(__file__).with_name("workspace.html"), media_type="text/html", headers={
+        "Cache-Control": "no-store",
+        "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    })
+
+
+@app.get("/workspace.js", include_in_schema=False)
+def workspace_js() -> FileResponse:
+    return FileResponse(Path(__file__).with_name("workspace.js"), media_type="text/javascript",
+                        headers={"Cache-Control": "no-store"})
+
+
+@app.get("/demo", response_class=HTMLResponse)
+def demo() -> FileResponse:
     p = _paths()
     for candidate in (p["site"] / "index.html", p["reports"] / "dashboard.html"):
         if candidate.exists():
@@ -567,12 +585,3 @@ def export_alerts_csv() -> FileResponse:
     if not csv_path.exists():
         raise HTTPException(status_code=404, detail="alerts.csv not found.")
     return FileResponse(csv_path, media_type="text/csv", filename="fraudgraph_alerts.csv")
-
-
-@app.get("/dashboard", response_class=HTMLResponse)
-def get_dashboard() -> FileResponse:
-    p = _paths()
-    for candidate in (p["site"] / "index.html", p["reports"] / "dashboard.html"):
-        if candidate.exists():
-            return FileResponse(candidate, media_type="text/html")
-    raise HTTPException(status_code=404, detail="Dashboard not generated yet.")

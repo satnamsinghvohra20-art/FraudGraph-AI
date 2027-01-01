@@ -2,15 +2,16 @@
 
 > **Detects coordinated financial fraud using transaction patterns, analytical SQL, graph algorithms, spectral embeddings, and a pure-NumPy/SciPy GraphSAGE-3x GNN with risk diffusion.**
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Vercel-000000?logo=vercel&logoColor=white)](https://fraudgraph-ai-liard.vercel.app)
 [![CI](https://github.com/satnamsinghvohra20-art/FraudGraph-AI/actions/workflows/ci.yml/badge.svg)](https://github.com/satnamsinghvohra20-art/FraudGraph-AI/actions/workflows/ci.yml)
 [![Deploy Pages](https://github.com/satnamsinghvohra20-art/FraudGraph-AI/actions/workflows/pages.yml/badge.svg)](https://github.com/satnamsinghvohra20-art/FraudGraph-AI/actions/workflows/pages.yml)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![SQL](https://img.shields.io/badge/SQL-SQLite%20CTEs%20%26%20Window%20Functions-003B57?logo=sqlite&logoColor=white)
 ![Graph ML](https://img.shields.io/badge/Graph%20ML-GraphSAGE--3x%20%2B%20Risk%20Diffusion-f43f5e)
-![Docker](https://img.shields.io/badge/Deploy-Docker%20%7C%20Render%20%7C%20Pages-2496ED)
+![Docker](https://img.shields.io/badge/Deploy-Vercel%20%7C%20Docker%20%7C%20Render-2496ED)
 ![License](https://img.shields.io/badge/License-MIT-22c55e)
 
-**Interactive Web Console (GitHub Pages):** `https://satnamsinghvohra20-art.github.io/FraudGraph-AI/` *(auto-deployed from [`site/`](site/) via [`.github/workflows/pages.yml`](.github/workflows/pages.yml) — enable **Settings → Pages → Source: GitHub Actions** once on the repo)*
+**Live Interactive Web Console (Vercel):** https://fraudgraph-ai-liard.vercel.app *(auto-deploys from [`site/`](site/) on every push to `main`)*
 
 FraudGraph AI v2.0 is an end-to-end, reproducible anti-money-laundering (AML) and coordinated fraud-ring detection platform combining **Python**, **Graph ML**, and **SQL**. It constructs a multi-layer financial network (transfers, shared emulator/device infrastructure, and collusive merchant refunds), executes point-in-time SQL feature engineering and recursive-CTE typology detection, trains a **3-seed bagged inductive GraphSAGE-3x GNN + risk diffusion** alongside **Gradient Boosting** and **Unsupervised Graph Anomaly Detection**, serves real-time scoring over **FastAPI**, and ships a **5-tab interactive Investigator Web Console**.
 

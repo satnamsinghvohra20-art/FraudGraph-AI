@@ -9,6 +9,8 @@ with sync_playwright() as pw:
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.on("console", lambda message: print(message.text) if message.type == "error" else None)
+        page.on("response", lambda response: errors.append((response.url, response.status))
+                if response.status >= 400 and "/api/" in response.url else None)
         page.goto("http://127.0.0.1:8000/")
         expect(page.locator("#mode-badge")).to_contain_text("Connected")
         expect(page.locator("#ds-badge")).to_have_text("Demo data")
@@ -16,6 +18,8 @@ with sync_playwright() as pw:
         page.locator(".account").first.click()
         expect(page.locator("#alert-search")).to_have_value(account)
         expect(page.locator("#alerts-table tbody")).to_contain_text(account)
+        page.locator("#alerts-table tbody button").first.click()
+        expect(page.locator("#panel-title")).to_contain_text(account)
         page.locator('[data-tab="overview"]').click()
         page.locator(".risk-line").first.click()
         expect(page.locator("#alert-tier")).to_have_value("CRITICAL")
@@ -36,6 +40,7 @@ with sync_playwright() as pw:
             page.get_by_text("Restore demo", exact=True).click()
             expect(page.locator("#run-analyze-btn")).to_be_disabled()
             expect(page.locator("#ds-badge")).to_have_text("Demo data")
+        page.wait_for_load_state("networkidle")
         assert not errors, errors
         page.close()
     browser.close()

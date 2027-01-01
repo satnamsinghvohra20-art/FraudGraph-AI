@@ -307,7 +307,7 @@
         <div style="font-size:11px;color:var(--muted);margin-top:6px;" id="benford-meta">Compares observed leading-digit frequencies (1–9) against theoretical Benford expectation log₁₀(1 + 1/d). Fabricated/round amounts elevate MAD above 0.015.</div>
       </div>
       <div class="card">
-        <h2>Structuring / Reporting-Threshold Histogram</h2>
+        <h2>Payments near the reporting limit</h2>
         <canvas id="hist-canvas" class="chart"></canvas>
         <div style="font-size:11px;color:var(--muted);margin-top:6px;">Amber/crimson bars highlight the 75%–100% structuring band right below the reporting threshold.</div>
       </div>
@@ -317,7 +317,7 @@
       <canvas id="timeline-canvas" class="chart"></canvas>
     </div>
     <div class="card">
-      <h2>Detected Directed Round-Trip Cycles (Layering Loops)</h2>
+      <h2>Transfers that return to the starting account</h2>
       <div style="max-height:290px;overflow-y:auto;">
         <table id="cycles-table"><thead><tr><th>Cycle ID</th><th>Hops</th><th>Directed Flow Path</th><th>Total Volume</th><th>Duration (h)</th></tr></thead><tbody></tbody></table>
       </div>
@@ -330,7 +330,7 @@
       <div class="card" style="max-height:620px;overflow-y:auto;">
         <h2>SQLite Schema</h2>
         <div id="schema-list" style="font-size:11.5px;color:var(--muted);">Loading live schema...</div>
-        <h2 style="margin-top:14px;">Typology Templates</h2>
+        <h2 style="margin-top:14px;">Saved queries</h2>
         <div id="sql-templates" style="display:flex;flex-direction:column;gap:5px;"></div>
       </div>
       <div class="card">
@@ -392,7 +392,7 @@ LIMIT 20;</textarea>
           <div style="text-align:right;"><span class="pill" id="sc-tier" style="font-size:13px;padding:5px 12px;">LOW</span><div style="font-size:12px;margin-top:6px;">Action: <b id="sc-action">AUTO_APPROVE</b></div><div style="font-size:10.5px;color:var(--muted);margin-top:3px;" id="sc-source">Calling /api/v1/score...</div></div>
         </div>
         <div id="sc-bars" style="margin-top:14px;"></div>
-        <h3>Reason Codes</h3>
+        <h3>Why this score?</h3>
         <div id="sc-reasons"></div>
         <h3>cURL Command</h3>
         <pre class="sql-box" id="sc-curl" style="max-height:140px;"></pre>
@@ -443,6 +443,7 @@ const BASELINE = {"dataset_id":null,"dataset_label":"Baseline Warehouse (1,600 a
 let STATE = JSON.parse(JSON.stringify(BASELINE));
 let uploadedCsvText = '';
 let uploadedFileName = '';
+let usingSample = false;
 let apiOnline = false;
 let scoreTimer = null;
 
@@ -483,11 +484,13 @@ function setTriage(accId, status, note) {
   if (selectedIdx !== null && STATE.nodes[selectedIdx]?.id === accId) inspectNode(selectedIdx);
 }
 async function syncServerTriage() {
+  const requestedDataset = STATE;
   try {
     const url = '/api/v1/triage' + (STATE.dataset_id ? '?dataset_id=' + encodeURIComponent(STATE.dataset_id) : '');
     const r = await fetch(url);
     if (!r.ok) return;
     const d = await r.json();
+    if (STATE !== requestedDataset) return;
     const merged = { ...loadTriage(), ...(d.decisions || {}) };
     localStorage.setItem(triageKey(), JSON.stringify(merged));
     renderAlerts();
@@ -498,7 +501,7 @@ async function syncServerTriage() {
 const guidance = {
   "overview": "See which accounts to review first.",
   "upload": "Choose a CSV, check the columns, then run the analysis.",
-  "sar": "Search by account or signal. Open the network to investigate related accounts.",
+  "sar": "Search by account or warning sign. Select a linked account to see its network and record a decision.",
   "graph": "Select an account to see its connections. Drag to move and scroll to zoom.",
   "forensics": "Look for unusual amounts, timing and transfers that return to their starting account.",
   "scorer": "Try a preset or edit the details to see how the risk score changes.",
@@ -611,9 +614,10 @@ function handleFile(file) {
   const reader = new FileReader();
   reader.onload = ev => {
     uploadedCsvText = String(ev.target.result || '');
+    usingSample = false;
     uploadedFileName = file.name;
     buildColumnMapper(uploadedCsvText);
-    document.getElementById('upload-status').innerHTML = `<div class="alert-box alert-ok">Loaded <b>${esc(file.name)}</b> (${(file.size/1024).toFixed(1)} KB). Confirm mapping and click <b>Run Live Fraud Analysis</b>.</div>`;
+    document.getElementById('upload-status').innerHTML = `<div class="alert-box alert-ok">Loaded <b>${esc(file.name)}</b> (${(file.size/1024).toFixed(1)} KB). Check the columns, then select <b>Analyze transactions</b>.</div>`;
   };
   reader.readAsText(file);
 }
@@ -655,6 +659,7 @@ async function loadSampleIntoUploader() {
     const r = await fetch('/api/v1/sample-csv');
     if (!r.ok) throw new Error('HTTP ' + r.status);
     uploadedCsvText = await r.text();
+    usingSample = true;
     uploadedFileName = 'fraudgraph_sample_transactions.csv';
     buildColumnMapper(uploadedCsvText);
     await runRealAnalysis();
@@ -704,7 +709,7 @@ function resetBaseline() {
   STATE = JSON.parse(JSON.stringify(BASELINE));
   uploadedCsvText = ''; uploadedFileName = '';
   document.getElementById('analyze-summary').innerHTML = '';
-  document.getElementById('upload-status').innerHTML = '<div class="alert-box alert-ok">Reset to baseline warehouse.</div>';
+  document.getElementById('upload-status').innerHTML = '<div class="alert-box alert-ok">Demo data restored.</div>';
   hydrateAllViews();
   refreshSchema();
   loadForensics();
@@ -828,6 +833,7 @@ document.getElementById('node-search').addEventListener('keydown', e => {
 
 // --- LIVE SQL CONSOLE ---
 async function refreshSchema() {
+  const requestedDataset = STATE;
   const el = document.getElementById('schema-list');
   document.getElementById('sql-db-lbl').textContent = 'DB: ' + (STATE.dataset_id || 'default');
   try {
@@ -835,6 +841,7 @@ async function refreshSchema() {
     const r = await fetch(url);
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const d = await r.json();
+    if (STATE !== requestedDataset) return;
     el.innerHTML = d.objects.map(o => `<div style="margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border)"><b>${o.name}</b> <span class="pill">${o.type}${o.row_count!==null? ' ('+o.row_count.toLocaleString()+')':''}</span><div style="font-size:10.5px;margin-top:2px">${o.columns.slice(0,8).join(', ')}${o.columns.length>8?'...':''}</div></div>`).join('');
   } catch {
     el.innerHTML = 'Connect to FastAPI server to inspect live SQLite schema.';
@@ -979,6 +986,13 @@ function drawLinePlot(canvasId, xKey, yKey, xLbl, yLbl, diag) {
 }
 function drawCurves() { drawLinePlot('roc-canvas','fpr','tpr','FPR','TPR',true); drawLinePlot('pr-canvas','recall','precision','Recall','Prec',false); }
 
+function reviewAccount(index) {
+  goToView('graph');
+  document.querySelector('#filters button').click();
+  resetView();
+  inspectNode(index);
+  document.getElementById('panel-title').scrollIntoView({block:'nearest'});
+}
 function renderAlerts() {
   const q = (document.getElementById('alert-search').value || '').trim().toLowerCase();
   const tier = document.getElementById('alert-tier').value;
@@ -987,15 +1001,23 @@ function renderAlerts() {
   document.getElementById('queue-count').textContent = rows.length ? 'Showing ' + Math.min(rows.length,120) + ' of ' + rows.length + ' matching alerts' : 'No matching alerts. Try another account or risk level.';
   document.querySelector('#alerts-table tbody').innerHTML = rows.slice(0, 120).map(a => {
     const st = triage[a.account_id]?.status || 'OPEN';
-    return `<tr><td><b>${esc(a.account_id)}</b></td><td>${esc(a.ring||'-')}</td><td><b>${a.risk.toFixed(1)}</b></td><td><span class="pill tier-${esc(a.tier)}">${esc(a.tier)}</span></td><td><span class="pill status-${esc(st)}">${esc(st)}</span></td><td>${a.gnn}%</td><td>${a.gbdt}%</td><td>${a.unsup}%</td><td>${a.sql}%</td><td>$${Math.round(a.vol).toLocaleString()}</td><td>${a.reasons.slice(0,2).map(r=>`<span class="pill">${esc(r)}</span>`).join('')}</td></tr>`;
+    const index = STATE.nodes.findIndex(n => n.id === a.account_id);
+    const name = index < 0 ? esc(a.account_id) : '<button class="link" onclick="reviewAccount('+index+')">'+esc(a.account_id)+' ↗</button>';
+    return `<tr><td><b>${name}</b></td><td>${esc(a.ring||'-')}</td><td><b>${a.risk.toFixed(1)}</b></td><td><span class="pill tier-${esc(a.tier)}">${esc(a.tier)}</span></td><td><span class="pill status-${esc(st)}">${esc(st)}</span></td><td>${a.gnn}%</td><td>${a.gbdt}%</td><td>${a.unsup}%</td><td>${a.sql}%</td><td>$${Math.round(a.vol).toLocaleString()}</td><td>${a.reasons.slice(0,2).map(r=>`<span class="pill">${esc(r)}</span>`).join('')}</td></tr>`;
   }).join('');
 }
 
 function hydrateAllViews() {
+  activeTypology = 'all';
+  selectedIdx = null;
+  resetView();
+  document.getElementById('node-search').value = '';
+  document.getElementById('panel-title').textContent = 'Account details';
+  document.getElementById('node-detail').textContent = 'Select an account to see warning signs and record your decision.';
   renderOverview();
   document.getElementById('alert-tier').value = '';
   document.getElementById('alert-search').value = '';
-  document.getElementById('ds-badge').textContent = !STATE.dataset_id ? 'Demo data' : uploadedFileName === 'fraudgraph_sample_transactions.csv' ? 'Sample data' : uploadedFileName;
+  document.getElementById('ds-badge').textContent = !STATE.dataset_id ? 'Demo data' : usingSample ? 'Sample data' : 'File · ' + uploadedFileName;
   const s = STATE.summary || {};
   document.getElementById('kpi-acc').textContent = (s.num_accounts || 0).toLocaleString();
   document.getElementById('kpi-tx').textContent = (s.num_transactions || 0).toLocaleString() + ' transactions';
@@ -1023,7 +1045,7 @@ function hydrateAllViews() {
     rBody.appendChild(tr);
   });
   document.getElementById('sar-cards').innerHTML = (STATE.rings || []).slice(0, 12).map(r =>
-    `<div class="card" style="background:var(--panel-2)"><div style="display:flex;justify-content:space-between"><b>${r.detected_ring_id}</b><span class="pill tier-CRITICAL">Max ${r.max_risk_score}</span></div><div style="font-size:12px;color:var(--muted);margin:5px 0">${r.size} accounts &middot; ${r.internal_tx_edges} tx &middot; ${r.internal_infra_edges} infra &middot; $${Math.round(r.internal_volume_usd).toLocaleString()}</div><div style="font-size:11px">Top: <b>${(r.member_accounts||[]).slice(0,3).join(', ')}</b></div></div>`
+    `<div class="card" style="background:var(--panel-2)"><div style="display:flex;justify-content:space-between"><b>${r.detected_ring_id}</b><span class="pill tier-CRITICAL">Max ${r.max_risk_score}</span></div><div style="font-size:12px;color:var(--muted);margin:5px 0">${r.size} accounts &middot; ${r.internal_tx_edges} tx &middot; ${r.internal_infra_edges} infra &middot; $${Math.round(r.internal_volume_usd).toLocaleString()}</div><div style="font-size:11px">Top: <b>${(r.member_accounts||[]).slice(0,3).map(esc).join(', ')}</b></div></div>`
   ).join('');
 
   const bBody = document.querySelector('#bench-table tbody'); bBody.innerHTML = '';
@@ -1147,10 +1169,12 @@ function printSARReport() {
 }
 
 async function loadForensics() {
+  const requestedDataset = STATE;
   try {
     const url = '/api/v1/forensics' + (STATE.dataset_id ? '?dataset_id=' + encodeURIComponent(STATE.dataset_id) : '');
     const r = await fetch(url); if (!r.ok) return;
     const d = await r.json();
+    if (STATE !== requestedDataset) return;
     STATE.forensics = { benford: d.benford, daily_timeline: d.daily_timeline, amount_histogram: d.amount_histogram };
     STATE.cycles = d.cycles || [];
     drawForensics();

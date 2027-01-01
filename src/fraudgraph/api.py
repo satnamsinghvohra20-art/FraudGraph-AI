@@ -16,6 +16,7 @@ import os
 import platform
 import sqlite3
 import tempfile
+from threading import Lock
 import time
 import uuid
 from datetime import datetime, timezone
@@ -137,6 +138,9 @@ def _paths() -> dict[str, Any]:
     }
 
 
+_default_db_lock = Lock()
+
+
 def _ensure_default_db() -> Path:
     """Return local SQLite DB if present, else hydrate a live real SQLite warehouse in /tmp."""
     p = _paths()
@@ -144,16 +148,28 @@ def _ensure_default_db() -> Path:
         return p["local_db"]
     if _DEFAULT_TMP_DB.exists():
         return _DEFAULT_TMP_DB
-    csv_text = build_default_warehouse_csv()
-    ds, meta = ingest_csv_to_dataset(csv_text)
-    analyze_dataset_live(
-        ds,
-        meta,
-        reporting_threshold=p["reporting_threshold"],
-        struct_low=p["struct_low"],
-        struct_high=p["struct_high"],
-        persist_db_path=_DEFAULT_TMP_DB,
-    )
+    # The dashboard requests schema, triage and forensics concurrently.
+    # Keep unfinished tables private until SQLite has closed the database.
+    with _default_db_lock:
+        if _DEFAULT_TMP_DB.exists():
+            return _DEFAULT_TMP_DB
+        with tempfile.TemporaryDirectory(dir=_TMP_DIR) as staging:
+            pending = Path(staging) / "default.db"
+            csv_text = build_default_warehouse_csv()
+            ds, meta = ingest_csv_to_dataset(csv_text)
+            analyze_dataset_live(
+                ds,
+                meta,
+                reporting_threshold=p["reporting_threshold"],
+                struct_low=p["struct_low"],
+                struct_high=p["struct_high"],
+                persist_db_path=pending,
+            )
+            try:
+                os.link(pending, _DEFAULT_TMP_DB)
+            except FileExistsError:
+                # A separate worker published its copy first.
+                pass
     return _DEFAULT_TMP_DB
 
 
@@ -226,7 +242,7 @@ def analyze_csv(payload: AnalyzeRequest) -> dict[str, Any]:
     try:
         dataset, meta = ingest_csv_to_dataset(payload.csv_text, mapping_override=payload.mapping)
         # Analyze first to obtain deterministic dataset_id, then persist SQLite for live SQL querying
-        prelim_path = _TMP_DIR / "ds_latest.db"
+        prelim_path = _TMP_DIR / f"pending_{uuid.uuid4().hex}.db"
         result = analyze_dataset_live(
             dataset=dataset,
             meta=meta,

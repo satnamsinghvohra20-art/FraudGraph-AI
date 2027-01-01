@@ -766,6 +766,53 @@ def compute_amount_histogram(amounts: np.ndarray, reporting_threshold: float, n_
     return out
 
 
+def compute_psi_drift(
+    baseline_amounts: np.ndarray,
+    current_amounts: np.ndarray,
+    n_bins: int = 10,
+) -> dict[str, Any]:
+    """Compute Population Stability Index (PSI) for amount distribution shift detection."""
+    b = baseline_amounts[np.isfinite(baseline_amounts) & (baseline_amounts > 0)]
+    c = current_amounts[np.isfinite(current_amounts) & (current_amounts > 0)]
+    if len(b) < 10 or len(c) < 10:
+        return {"psi": 0.0, "status": "insufficient_data", "bins": []}
+    quantiles = np.linspace(0.0, 1.0, n_bins + 1)
+    edges = np.unique(np.quantile(b, quantiles))
+    if len(edges) < 3:
+        return {"psi": 0.0, "status": "stable", "bins": []}
+    edges[0] = 0.0
+    edges[-1] = float(max(b.max(), c.max()) * 1.05)
+
+    b_cnt, _ = np.histogram(b, bins=edges)
+    c_cnt, _ = np.histogram(c, bins=edges)
+    eps = 1e-4
+    b_pct = np.maximum(b_cnt / max(b_cnt.sum(), 1), eps)
+    c_pct = np.maximum(c_cnt / max(c_cnt.sum(), 1), eps)
+    psi_bins = (c_pct - b_pct) * np.log(c_pct / b_pct)
+    psi_val = float(np.sum(psi_bins))
+    if psi_val < 0.10:
+        status = "stable"
+    elif psi_val < 0.25:
+        status = "moderate_shift"
+    else:
+        status = "significant_drift"
+    return {
+        "psi": round(psi_val, 4),
+        "status": status,
+        "baseline_median_usd": round(float(np.median(b)), 2),
+        "current_median_usd": round(float(np.median(c)), 2),
+        "bins": [
+            {
+                "range": f"${edges[i]:,.0f}–${edges[i+1]:,.0f}",
+                "baseline_pct": round(float(b_pct[i] * 100.0), 2),
+                "current_pct": round(float(c_pct[i] * 100.0), 2),
+                "psi_contrib": round(float(psi_bins[i]), 4),
+            }
+            for i in range(len(psi_bins))
+        ],
+    }
+
+
 def summarize_detected_cycles(
     cycles: list[tuple[str, ...]],
     transactions_df: pd.DataFrame,

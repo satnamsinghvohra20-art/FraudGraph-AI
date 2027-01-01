@@ -1,6 +1,6 @@
 # FraudGraph AI v2.0 — Suspicious Activity Report (SAR) Case Summary
 
-Generated: `2027-01-01T11:36:20Z`
+Generated: `2027-01-01T11:52:47Z`
 
 - **Accounts Analyzed:** 1,600
 - **Transactions Analyzed:** 17,379

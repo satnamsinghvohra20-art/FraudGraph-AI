@@ -568,9 +568,25 @@ function handleFile(file) {{
   reader.readAsText(file);
 }}
 
+function parseCSVHeader(line) {{
+  const out = []; let cur = '', inQ = false;
+  for (let i = 0; i < line.length; i++) {{
+    const ch = line[i];
+    if (ch === '"') {{ inQ = !inQ; continue; }}
+    if (ch === ',' && !inQ) {{ out.push(cur.trim()); cur = ''; continue; }}
+    cur += ch;
+  }}
+  if (cur.trim()) out.push(cur.trim());
+  return out.filter(Boolean);
+}}
+function csvSafe(val) {{
+  const s = String(val === null || val === undefined ? '' : val);
+  const safe = /^[=+\\-@\\t\\r]/.test(s) ? "'" + s : s;
+  return '"' + safe.replace(/"/g, '""') + '"';
+}}
 function buildColumnMapper(csvText) {{
   const firstLine = (csvText.split(/\\r?\\n/)[0] || '').trim();
-  const cols = firstLine.split(',').map(c => c.replace(/^"|"$/g, '').trim()).filter(Boolean);
+  const cols = parseCSVHeader(firstLine);
   const box = document.getElementById('mapper-box');
   let html = '<div class="two-col" style="gap:8px;">';
   MAP_FIELDS.forEach(f => {{
@@ -645,7 +661,7 @@ function resetBaseline() {{
 const canvas = document.getElementById('net');
 const ctx = canvas.getContext('2d');
 const tip = document.getElementById('tip');
-let activeTypology = 'all', highlightRing = '', selectedIdx = null, showInfra = true;
+let activeTypology = 'all', highlightRing = '', highlightCycleSet = null, selectedIdx = null, showInfra = true;
 let scale = 1.0, panX = 0, panY = 0, dragging = false, lastX = 0, lastY = 0;
 
 function resizeGraph() {{
@@ -663,7 +679,7 @@ function worldToScreen(x, y) {{
   return [w / 2 + panX + x * r, h / 2 + panY + y * r];
 }}
 function toggleInfra() {{ showInfra = !showInfra; document.getElementById('toggle-infra').textContent = 'Infra: ' + (showInfra ? 'ON' : 'OFF'); drawGraph(); }}
-function resetView() {{ scale = 1.0; panX = 0; panY = 0; highlightRing = ''; drawGraph(); }}
+function resetView() {{ scale = 1.0; panX = 0; panY = 0; highlightRing = ''; highlightCycleSet = null; drawGraph(); }}
 function nodeColor(n) {{ return STATE.colors[n.typology] || (n.risk >= 80 ? '#f43f5e' : n.risk >= 62 ? '#f59e0b' : n.risk >= 42 ? '#38bdf8' : '#475569'); }}
 
 function drawGraph() {{
@@ -682,13 +698,13 @@ function drawGraph() {{
   ctx.setLineDash([]);
   (STATE.nodes || []).forEach((n, idx) => {{
     const show = activeTypology === 'all' || n.typology === activeTypology;
-    const inRing = !highlightRing || n.ring === highlightRing;
+    const inRing = (!highlightRing || n.ring === highlightRing) && (!highlightCycleSet || highlightCycleSet.has(n.id));
     const [x, y] = worldToScreen(n.x, n.y);
     const rad = Math.max(4, Math.min(13, 4 + n.risk * 0.085));
     ctx.globalAlpha = show ? (inRing ? 0.96 : 0.14) : 0.08;
     ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2);
     ctx.fillStyle = nodeColor(n); ctx.fill();
-    if (idx === selectedIdx || (highlightRing && n.ring === highlightRing)) {{ ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2.0; ctx.stroke(); }}
+    if (idx === selectedIdx || (highlightRing && n.ring === highlightRing) || (highlightCycleSet && highlightCycleSet.has(n.id))) {{ ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2.0; ctx.stroke(); }}
   }});
   ctx.globalAlpha = 1;
 }}
@@ -976,7 +992,7 @@ function download(name, text, mime) {{ const a = document.createElement('a'); a.
 function exportAlertsCSV() {{
   const tr = loadTriage();
   const hdr = 'account_id,ring,risk_score,risk_tier,triage_status,gnn_pct,gbdt_pct,unsup_pct,sql_pct,volume_usd,reasons';
-  const lines = (STATE.alerts || []).map(a => [a.account_id,a.ring,a.risk,a.tier,tr[a.account_id]?.status||'OPEN',a.gnn,a.gbdt,a.unsup,a.sql,a.vol,'"'+a.reasons.join('|')+'"'].join(','));
+  const lines = (STATE.alerts || []).map(a => [csvSafe(a.account_id),csvSafe(a.ring),a.risk,csvSafe(a.tier),csvSafe(tr[a.account_id]?.status||'OPEN'),a.gnn,a.gbdt,a.unsup,a.sql,a.vol,csvSafe(a.reasons.join('|'))].join(','));
   download('fraudgraph_alerts.csv', [hdr, ...lines].join('\\n'), 'text/csv');
 }}
 function exportSARJSON() {{ download('fraudgraph_sar_packets.json', JSON.stringify({{ dataset: STATE.dataset_label, triage: loadTriage(), rings: STATE.rings }}, null, 2), 'application/json'); }}
@@ -1045,11 +1061,22 @@ function drawForensics() {{
     }});
     c.fillStyle = '#cbd5e1'; c.font = '11px system-ui'; c.fillText('Gray: Total Vol · Red: High-Risk (≥62)', pad, 18);
   }}
-  // 4. Detected Cycles Table
+  // 4. Detected Cycles Table (clickable to isolate exact cycle path in Network Graph)
   const cycs = STATE.cycles || [];
-  document.querySelector('#cycles-table tbody').innerHTML = cycs.length
-    ? cycs.map(cy => `<tr><td><b>${{esc(cy.cycle_id)}}</b></td><td>${{cy.hops}}</td><td style="font-family:monospace;font-size:11px">${{cy.path.map(esc).join(' &rarr; ')}}</td><td>$${{Math.round(cy.total_volume_usd).toLocaleString()}}</td><td>${{cy.duration_hours}}</td></tr>`).join('')
-    : '<tr><td colspan="5" style="color:var(--muted)">No 3–5 hop directed round-trip cycles detected.</td></tr>';
+  const cyBody = document.querySelector('#cycles-table tbody');
+  if (cycs.length) {{
+    cyBody.innerHTML = cycs.map((cy, idx) => `<tr style="cursor:pointer" data-cidx="${{idx}}"><td><b>${{esc(cy.cycle_id)}}</b></td><td>${{cy.hops}}</td><td style="font-family:monospace;font-size:11px">${{cy.path.map(esc).join(' &rarr; ')}}</td><td>$${{Math.round(cy.total_volume_usd).toLocaleString()}}</td><td>${{cy.duration_hours}}</td></tr>`).join('');
+    cyBody.querySelectorAll('tr[data-cidx]').forEach(tr => {{
+      tr.onclick = () => {{
+        const cy = cycs[+tr.dataset.cidx];
+        highlightRing = ''; highlightCycleSet = new Set(cy.path);
+        document.querySelector('.tab[data-tab="graph"]').click();
+        drawGraph();
+      }};
+    }});
+  }} else {{
+    cyBody.innerHTML = '<tr><td colspan="5" style="color:var(--muted)">No 3–5 hop directed round-trip cycles detected.</td></tr>';
+  }}
 }}
 
 function printSARReport() {{

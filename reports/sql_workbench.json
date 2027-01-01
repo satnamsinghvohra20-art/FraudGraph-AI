@@ -314,7 +314,7 @@
       {
         "device_id": "DEV_S1156",
         "ip_prefix": "185.220.102",
-        "country": "MX",
+        "country": "BR",
         "is_emulator": 1,
         "linked_accounts": 7,
         "account_ids_csv": "ACC_00055,ACC_00380,ACC_00507,ACC_00722,ACC_01135,ACC_01276,ACC_01369"
@@ -322,7 +322,7 @@
       {
         "device_id": "DEV_S1157",
         "ip_prefix": "185.220.47",
-        "country": "AE",
+        "country": "MX",
         "is_emulator": 1,
         "linked_accounts": 7,
         "account_ids_csv": "ACC_00055,ACC_00380,ACC_00507,ACC_00722,ACC_01135,ACC_01276,ACC_01369"
@@ -330,7 +330,7 @@
       {
         "device_id": "DEV_B1161",
         "ip_prefix": "194.26.102",
-        "country": "AE",
+        "country": "MX",
         "is_emulator": 1,
         "linked_accounts": 6,
         "account_ids_csv": "ACC_00196,ACC_00421,ACC_00703,ACC_00759,ACC_00826,ACC_01202"
@@ -338,7 +338,7 @@
       {
         "device_id": "DEV_S1150",
         "ip_prefix": "185.220.52",
-        "country": "BR",
+        "country": "AE",
         "is_emulator": 1,
         "linked_accounts": 6,
         "account_ids_csv": "ACC_00242,ACC_00271,ACC_00479,ACC_00601,ACC_00918,ACC_00953"
@@ -346,7 +346,7 @@
       {
         "device_id": "DEV_S1151",
         "ip_prefix": "185.220.178",
-        "country": "MX",
+        "country": "BR",
         "is_emulator": 1,
         "linked_accounts": 6,
         "account_ids_csv": "ACC_00242,ACC_00271,ACC_00479,ACC_00601,ACC_00918,ACC_00953"
@@ -370,7 +370,7 @@
       {
         "device_id": "DEV_B1158",
         "ip_prefix": "194.26.93",
-        "country": "MX",
+        "country": "BR",
         "is_emulator": 1,
         "linked_accounts": 5,
         "account_ids_csv": "ACC_00776,ACC_00861,ACC_01319,ACC_01325,ACC_01440"
@@ -378,7 +378,7 @@
       {
         "device_id": "DEV_B1160",
         "ip_prefix": "194.26.186",
-        "country": "BR",
+        "country": "AE",
         "is_emulator": 1,
         "linked_accounts": 5,
         "account_ids_csv": "ACC_00439,ACC_00657,ACC_00750,ACC_00873,ACC_01021"
@@ -386,7 +386,7 @@
       {
         "device_id": "DEV_S1152",
         "ip_prefix": "185.220.20",
-        "country": "MX",
+        "country": "BR",
         "is_emulator": 1,
         "linked_accounts": 5,
         "account_ids_csv": "ACC_00217,ACC_00377,ACC_00593,ACC_00769,ACC_01213"
@@ -394,7 +394,7 @@
       {
         "device_id": "DEV_S1153",
         "ip_prefix": "185.220.188",
-        "country": "MX",
+        "country": "BR",
         "is_emulator": 1,
         "linked_accounts": 5,
         "account_ids_csv": "ACC_00217,ACC_00377,ACC_00593,ACC_00769,ACC_01213"
@@ -402,7 +402,7 @@
       {
         "device_id": "DEV_S1154",
         "ip_prefix": "185.220.178",
-        "country": "BR",
+        "country": "AE",
         "is_emulator": 1,
         "linked_accounts": 5,
         "account_ids_csv": "ACC_00134,ACC_00261,ACC_00718,ACC_01254,ACC_01596"
@@ -410,7 +410,7 @@
       {
         "device_id": "DEV_S1155",
         "ip_prefix": "185.220.155",
-        "country": "MX",
+        "country": "BR",
         "is_emulator": 1,
         "linked_accounts": 5,
         "account_ids_csv": "ACC_00134,ACC_00261,ACC_00718,ACC_01254,ACC_01596"
@@ -418,7 +418,7 @@
       {
         "device_id": "DEV_B1159",
         "ip_prefix": "194.26.101",
-        "country": "AE",
+        "country": "MX",
         "is_emulator": 1,
         "linked_accounts": 4,
         "account_ids_csv": "ACC_00057,ACC_00419,ACC_00869,ACC_00990"

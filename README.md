@@ -1,6 +1,6 @@
-# FraudGraph AI v3.0
+# FraudGraph AI v3.2
 
-> **Real-time coordinated financial fraud detection platform — upload any real transaction CSV (PaySim, bank wires, UPI/P2P, card logs), query a live SQLite warehouse, run sparse graph algorithms + GraphSAGE-3x GNN, and triage fraud rings in production.**
+> **Real-time coordinated financial fraud detection platform — upload any real transaction CSV (PaySim, bank wires, UPI/P2P, card logs), run Benford forensics & PSI drift checks, query a live SQLite warehouse, execute sparse graph algorithms + GraphSAGE-3x GNN, and triage fraud rings in production.**
 
 [![Live App](https://img.shields.io/badge/Live%20App-Vercel%20FastAPI-000000?logo=vercel&logoColor=white)](https://fraudgraph-ai-liard.vercel.app)
 [![CI](https://github.com/satnamsinghvohra20-art/FraudGraph-AI/actions/workflows/ci.yml/badge.svg)](https://github.com/satnamsinghvohra20-art/FraudGraph-AI/actions/workflows/ci.yml)
@@ -13,11 +13,12 @@
 
 **Live Full-Stack Production App (Vercel Python FastAPI + SQLite):** https://fraudgraph-ai-liard.vercel.app *(Swagger API docs at `/docs`; auto-deploys from `main` via [`app.py`](app.py) + [`vercel.json`](vercel.json))*
 
-### What's Real in v3.0
-- **Upload & Analyze ANY Real Transaction CSV (`POST /api/v1/analyze`):** Auto-maps **PaySim** (`nameOrig`, `nameDest`, `amount`, `step`, `type`, `isFraud`) and standard banking/fintech CSVs up to 4.2 MB / 15,000 rows. Runs real SQLite ingestion, SQL CTE/window feature engineering, all 6 SQL typology queries, sparse graph analytics, unsupervised anomaly detection (no labels needed), **and** live `GraphSAGE-2x + GBDT` training when ground-truth fraud labels are present.
-- **Live Read-Only SQL Console (`POST /api/v1/sql` & `GET /api/v1/schema`):** Execute custom `SELECT` / `WITH` CTE queries directly against the live SQLite warehouse (`PRAGMA query_only = ON`, write/DDL keywords and multi-statement queries strictly blocked).
-- **Real-Time Server Scoring (`POST /api/v1/score`):** Every slider/preset in the UI calls the live Python FastAPI endpoint and shows real round-trip latency, signal decomposition, reason codes, and recommended action.
-- **Analyst Triage & Exports:** Record `CONFIRMED_FRAUD`, `ESCALATED_SAR`, or `FALSE_POSITIVE` decisions per account and export enriched alerts CSV or SAR packets JSON.
+### What's Real in v3.2
+- **Upload & Analyze ANY Real Transaction CSV (`POST /api/v1/analyze`):** Auto-maps **PaySim** (`nameOrig`, `nameDest`, `amount`, `step`, `type`, `isFraud`) and standard banking/fintech CSVs up to 4.2 MB / 15,000 rows (with RFC-4180 quote-aware header parsing). Runs real SQLite ingestion, SQL CTE/window feature engineering, all 6 SQL typology queries, sparse graph analytics, unsupervised anomaly detection (no labels needed), **and** live `GraphSAGE-2x + GBDT` training when ground-truth fraud labels are present.
+- **Forensics, Cycles & Drift (`GET /api/v1/forensics`, `GET /api/v1/drift`):** Live **Benford's Law first-digit test** (MAD conformity & Chi-square), **daily volume/high-risk timeline**, **structuring-threshold histogram**, **clickable directed round-trip cycles** that jump straight into the Network Graph to isolate the exact loop, and **Population Stability Index (PSI)** drift monitoring.
+- **Live Read-Only SQL Console (`POST /api/v1/sql`, `POST /api/v1/sql/explain`, `GET /api/v1/schema`):** Execute custom `SELECT` / `WITH` CTE queries (`Ctrl+Enter`) and inspect SQLite covering-index query plans (`PRAGMA query_only = ON`; DDL/write keywords, comment-bypass attempts, and multi-statement queries blocked with HTTP `400`).
+- **Single & Batch Real-Time Scoring (`POST /api/v1/score`, `POST /api/v1/score/batch`):** Score 1 to 500 events per request with live round-trip latency, signal decomposition, reason codes, and recommended action.
+- **Hardening, Triage & Exports (`POST/GET /api/v1/triage`):** Request-ID & process-time observability middleware, security headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`), DOM XSS escaping (`esc()`), CSV formula-injection neutralization (`csvSafe()`), printable SAR case reports, and analyst triage decisions persisted in SQLite.
 
 FraudGraph AI v2.0 is an end-to-end, reproducible anti-money-laundering (AML) and coordinated fraud-ring detection platform combining **Python**, **Graph ML**, and **SQL**. It constructs a multi-layer financial network (transfers, shared emulator/device infrastructure, and collusive merchant refunds), executes point-in-time SQL feature engineering and recursive-CTE typology detection, trains a **3-seed bagged inductive GraphSAGE-3x GNN + risk diffusion** alongside **Gradient Boosting** and **Unsupervised Graph Anomaly Detection**, serves real-time scoring over **FastAPI**, and ships a **5-tab interactive Investigator Web Console**.
 

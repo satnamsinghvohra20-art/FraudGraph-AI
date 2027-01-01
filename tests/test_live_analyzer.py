@@ -16,6 +16,7 @@ from fraudgraph.analyzer import (
     analyze_dataset_live,
     build_default_warehouse_csv,
     compute_benford_analysis,
+    compute_psi_drift,
     ingest_csv_to_dataset,
 )
 from fraudgraph.database import connect, execute_safe_sql, explain_safe_sql, init_schema, load_dataset
@@ -147,6 +148,12 @@ class TestRealAnalyzerAndSQL(unittest.TestCase):
                 explain_safe_sql(conn, "DELETE FROM accounts")
         finally:
             conn.close()
+
+        # PSI drift detection: same distribution = stable; shifted distribution = significant drift
+        same_d = compute_psi_drift(rng.lognormal(6, 1, 500), rng.lognormal(6, 1, 500))
+        self.assertEqual(same_d["status"], "stable")
+        shift_d = compute_psi_drift(rng.lognormal(5, 0.5, 500), rng.lognormal(8.5, 0.5, 500))
+        self.assertEqual(shift_d["status"], "significant_drift")
 
 
 if __name__ == "__main__":

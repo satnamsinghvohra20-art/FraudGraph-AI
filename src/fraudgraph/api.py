@@ -16,11 +16,13 @@ import os
 import platform
 import sqlite3
 import tempfile
+import time
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
 import numpy as np
@@ -34,6 +36,7 @@ from fraudgraph.analyzer import (
     compute_amount_histogram,
     compute_benford_analysis,
     compute_daily_timeline,
+    compute_psi_drift,
     ingest_csv_to_dataset,
     summarize_detected_cycles,
 )
@@ -51,8 +54,8 @@ from scipy import sparse
 
 app = FastAPI(
     title="FraudGraph AI API",
-    version="3.1.0",
-    description="Real coordinated financial fraud detection engine: CSV upload, Benford forensics, cycle explorer, live SQLite SQL console, batch scoring, triage API, and GraphSAGE-3x GNN.",
+    version="3.2.0",
+    description="Real coordinated financial fraud detection engine: CSV upload, Benford forensics, PSI drift monitoring, cycle explorer, live SQLite SQL console, batch scoring, triage API, and GraphSAGE-3x GNN.",
 )
 
 app.add_middleware(
@@ -62,6 +65,22 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def security_and_observability_middleware(request: Request, call_next: Any) -> Any:
+    """Attach request ID, server latency header, and hardening security headers."""
+    req_id = request.headers.get("x-request-id") or uuid.uuid4().hex[:12]
+    t0 = time.perf_counter()
+    response = await call_next(request)
+    elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+    response.headers["X-Request-ID"] = req_id
+    response.headers["X-Process-Time-Ms"] = str(elapsed_ms)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    return response
 
 _TMP_DIR = Path(tempfile.gettempdir()) / "fraudgraph_ai"
 _TMP_DIR.mkdir(parents=True, exist_ok=True)
@@ -170,7 +189,7 @@ def health() -> dict[str, Any]:
     db_ok = p["local_db"].exists() or _DEFAULT_TMP_DB.exists()
     return {
         "status": "ok",
-        "version": "3.1.0",
+        "version": "3.2.0",
         "runtime": _RUNTIME_MODE,
         "python": platform.python_version(),
         "sqlite": sqlite3.sqlite_version,
@@ -180,6 +199,7 @@ def health() -> dict[str, Any]:
         "live_sql_enabled": True,
         "batch_scoring_enabled": True,
         "forensics_enabled": True,
+        "drift_monitor_enabled": True,
     }
 
 
@@ -268,6 +288,24 @@ def explain_live_sql(payload: LiveSQLRequest) -> dict[str, Any]:
         raise HTTPException(status_code=400, detail=f"SQLite error: {exc}") from exc
     finally:
         conn.close()
+
+
+@app.get("/api/v1/drift")
+def get_drift(dataset_id: str | None = Query(default=None)) -> dict[str, Any]:
+    """Compute PSI distribution drift comparing an uploaded dataset against baseline amounts."""
+    base_db = _ensure_default_db()
+    target_db = _resolve_db(dataset_id)
+    conn_b = connect(base_db)
+    conn_t = connect(target_db)
+    try:
+        base_amts = pd.read_sql_query("SELECT amount FROM transactions", conn_b)["amount"].to_numpy(dtype=np.float64)
+        curr_amts = pd.read_sql_query("SELECT amount FROM transactions", conn_t)["amount"].to_numpy(dtype=np.float64)
+        drift = compute_psi_drift(base_amts, curr_amts)
+        drift["database"] = dataset_id or "default"
+        return drift
+    finally:
+        conn_b.close()
+        conn_t.close()
 
 
 @app.get("/api/v1/forensics")

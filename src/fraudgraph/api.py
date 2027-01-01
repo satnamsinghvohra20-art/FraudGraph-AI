@@ -16,33 +16,43 @@ import os
 import platform
 import sqlite3
 import tempfile
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
+import numpy as np
+import pandas as pd
 from pydantic import BaseModel, Field
 
 from fraudgraph.analyzer import (
     MAX_CSV_BYTES,
     analyze_dataset_live,
     build_default_warehouse_csv,
+    compute_amount_histogram,
+    compute_benford_analysis,
+    compute_daily_timeline,
     ingest_csv_to_dataset,
+    summarize_detected_cycles,
 )
 from fraudgraph.config import load_config, resolve_repo_path
 from fraudgraph.database import (
     connect,
     execute_safe_sql,
+    explain_safe_sql,
     get_database_schema_summary,
     parse_named_queries,
 )
-from fraudgraph.scoring import TransactionScoreRequest, score_transaction_event
+from fraudgraph.graph_engine import detect_directed_cycles
+from fraudgraph.scoring import TransactionScoreRequest, score_transaction_batch, score_transaction_event
+from scipy import sparse
 
 app = FastAPI(
     title="FraudGraph AI API",
-    version="3.0.0",
-    description="Real coordinated financial fraud detection engine: CSV upload, live SQLite SQL console, sparse graph algorithms, GraphSAGE-3x GNN, and real-time scoring.",
+    version="3.1.0",
+    description="Real coordinated financial fraud detection engine: CSV upload, Benford forensics, cycle explorer, live SQLite SQL console, batch scoring, triage API, and GraphSAGE-3x GNN.",
 )
 
 app.add_middleware(
@@ -70,6 +80,17 @@ class LiveSQLRequest(BaseModel):
     dataset_id: str | None = Field(default=None, description="Optional uploaded dataset ID")
     csv_text: str | None = Field(default=None, description="Optional fallback CSV text if serverless instance is cold")
     limit: int = Field(default=100, ge=1, le=500)
+
+
+class BatchScoreRequest(BaseModel):
+    events: list[TransactionScoreRequest] = Field(..., min_length=1, max_length=500)
+
+
+class TriageDecisionRequest(BaseModel):
+    account_id: str = Field(..., min_length=1, max_length=128)
+    status: str = Field(..., pattern="^(OPEN|CONFIRMED_FRAUD|ESCALATED_SAR|FALSE_POSITIVE)$")
+    note: str = Field(default="", max_length=500)
+    dataset_id: str | None = Field(default=None)
 
 
 def _repo_root() -> Path:
@@ -149,7 +170,7 @@ def health() -> dict[str, Any]:
     db_ok = p["local_db"].exists() or _DEFAULT_TMP_DB.exists()
     return {
         "status": "ok",
-        "version": "3.0.0",
+        "version": "3.1.0",
         "runtime": _RUNTIME_MODE,
         "python": platform.python_version(),
         "sqlite": sqlite3.sqlite_version,
@@ -157,6 +178,8 @@ def health() -> dict[str, Any]:
         "reports_ready": (p["reports"] / "metrics.json").exists(),
         "live_upload_enabled": True,
         "live_sql_enabled": True,
+        "batch_scoring_enabled": True,
+        "forensics_enabled": True,
     }
 
 
@@ -164,6 +187,15 @@ def health() -> dict[str, Any]:
 def score_event(payload: TransactionScoreRequest) -> dict[str, Any]:
     """Score a single candidate transaction event in real time."""
     return score_transaction_event(payload)
+
+
+@app.post("/api/v1/score/batch")
+def score_batch(payload: BatchScoreRequest) -> dict[str, Any]:
+    """Score up to 500 transaction events in one call and summarize tier counts."""
+    try:
+        return score_transaction_batch(payload.events)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @app.post("/api/v1/analyze")
@@ -210,6 +242,125 @@ def run_live_sql(payload: LiveSQLRequest) -> dict[str, Any]:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except sqlite3.Error as exc:
         raise HTTPException(status_code=400, detail=f"SQLite error: {exc}") from exc
+    finally:
+        conn.close()
+
+
+@app.post("/api/v1/sql/explain")
+def explain_live_sql(payload: LiveSQLRequest) -> dict[str, Any]:
+    """Inspect SQLite query execution plan for a read-only SELECT/WITH statement."""
+    p = _paths()
+    db_path = _resolve_db(payload.dataset_id, payload.csv_text)
+    conn = connect(db_path)
+    try:
+        params = {
+            "max_day": 99999,
+            "cutoff_ts": "2099-01-01T00:00:00Z",
+            "reporting_threshold": p["reporting_threshold"],
+            "struct_low": p["struct_low"],
+            "struct_high": p["struct_high"],
+        }
+        plan = explain_safe_sql(conn, payload.query, params=params)
+        return {"database": payload.dataset_id or "default", "plan": plan}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except sqlite3.Error as exc:
+        raise HTTPException(status_code=400, detail=f"SQLite error: {exc}") from exc
+    finally:
+        conn.close()
+
+
+@app.get("/api/v1/forensics")
+def get_forensics(dataset_id: str | None = Query(default=None)) -> dict[str, Any]:
+    """Compute live Benford's Law test, daily timeline, structuring histogram, and cycles from SQLite."""
+    p = _paths()
+    db_path = _resolve_db(dataset_id)
+    conn = connect(db_path)
+    try:
+        tx_df = pd.read_sql_query(
+            "SELECT src_account_id, dst_account_id, amount, timestamp, day_index FROM transactions",
+            conn,
+        )
+        alerts_df = pd.read_sql_query("SELECT account_id, risk_score FROM fraud_alerts", conn)
+        risk_map = dict(zip(alerts_df["account_id"].tolist(), alerts_df["risk_score"].astype(float).tolist()))
+        benford = compute_benford_analysis(tx_df["amount"].to_numpy(dtype=np.float64))
+        timeline = compute_daily_timeline(tx_df, risk_map)
+        histogram = compute_amount_histogram(tx_df["amount"].to_numpy(dtype=np.float64), p["reporting_threshold"])
+
+        edge_df = tx_df[tx_df["dst_account_id"].notna() & (tx_df["src_account_id"] != tx_df["dst_account_id"])]
+        acc_ids = sorted(set(edge_df["src_account_id"].tolist()) | set(edge_df["dst_account_id"].tolist()))
+        cycles_out: list[dict[str, Any]] = []
+        if acc_ids:
+            id_map = {a: i for i, a in enumerate(acc_ids)}
+            r_idx = edge_df["src_account_id"].map(id_map).to_numpy(dtype=np.int32)
+            c_idx = edge_df["dst_account_id"].map(id_map).to_numpy(dtype=np.int32)
+            adj = sparse.coo_matrix((np.ones(len(edge_df)), (r_idx, c_idx)), shape=(len(acc_ids), len(acc_ids))).tocsr()
+            raw_cycles = detect_directed_cycles(adj, acc_ids, min_length=3, max_length=5, max_cycles_per_start=10)
+            cycles_out = summarize_detected_cycles(raw_cycles[:30], tx_df)
+        return {
+            "database": dataset_id or "default",
+            "benford": benford,
+            "daily_timeline": timeline,
+            "amount_histogram": histogram,
+            "cycles": cycles_out,
+        }
+    finally:
+        conn.close()
+
+
+def _ensure_triage_table(conn: sqlite3.Connection) -> None:
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS triage_decisions (
+            dataset_key TEXT NOT NULL,
+            account_id  TEXT NOT NULL,
+            status      TEXT NOT NULL,
+            note        TEXT NOT NULL DEFAULT '',
+            updated_at  TEXT NOT NULL,
+            PRIMARY KEY (dataset_key, account_id)
+        )
+        """
+    )
+    conn.commit()
+
+
+@app.post("/api/v1/triage")
+def save_triage_decision(payload: TriageDecisionRequest) -> dict[str, Any]:
+    """Persist an investigator triage decision in the active SQLite warehouse."""
+    db_path = _resolve_db(payload.dataset_id)
+    conn = connect(db_path)
+    try:
+        _ensure_triage_table(conn)
+        now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        key = payload.dataset_id or "default"
+        conn.execute(
+            """
+            INSERT INTO triage_decisions (dataset_key, account_id, status, note, updated_at)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(dataset_key, account_id) DO UPDATE SET
+              status=excluded.status, note=excluded.note, updated_at=excluded.updated_at
+            """,
+            (key, payload.account_id, payload.status, payload.note, now_iso),
+        )
+        conn.commit()
+        return {"dataset_id": key, "account_id": payload.account_id, "status": payload.status, "note": payload.note, "updated_at": now_iso}
+    finally:
+        conn.close()
+
+
+@app.get("/api/v1/triage")
+def list_triage_decisions(dataset_id: str | None = Query(default=None)) -> dict[str, Any]:
+    """Retrieve investigator triage decisions for the active dataset."""
+    db_path = _resolve_db(dataset_id)
+    conn = connect(db_path)
+    try:
+        _ensure_triage_table(conn)
+        key = dataset_id or "default"
+        rows = conn.execute(
+            "SELECT account_id, status, note, updated_at FROM triage_decisions WHERE dataset_key = ?",
+            (key,),
+        ).fetchall()
+        return {"dataset_id": key, "decisions": {str(r[0]): {"status": str(r[1]), "note": str(r[2]), "updated_at": str(r[3])} for r in rows}}
     finally:
         conn.close()
 

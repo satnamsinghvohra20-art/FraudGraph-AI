@@ -636,6 +636,13 @@ def analyze_dataset_live(
             conn.commit()
 
         ds_id = hashlib.sha256(f"{len(dataset.transactions)}:{account_ids[:5]}:{float(dataset.transactions['amount'].sum()):.2f}".encode()).hexdigest()[:12]
+
+        # Forensic Analytics: Benford's Law first-digit test, Daily Timeline, Structuring Histogram, Detailed Cycles
+        benford = compute_benford_analysis(dataset.transactions["amount"].to_numpy(dtype=np.float64))
+        daily_timeline = compute_daily_timeline(dataset.transactions, risk_map=dict(zip(account_ids, risk_100.tolist())))
+        amount_histogram = compute_amount_histogram(dataset.transactions["amount"].to_numpy(dtype=np.float64), reporting_threshold)
+        detailed_cycles = summarize_detected_cycles(graph.detected_cycles[:30], dataset.transactions)
+
         return {
             "dataset_id": ds_id,
             "mode": "supervised_and_graph" if trained_supervised else "unsupervised_real_world",
@@ -655,6 +662,12 @@ def analyze_dataset_live(
             "nodes": nodes_out,
             "edges": edges_out,
             "rings": detected_rings[:25],
+            "cycles": detailed_cycles,
+            "forensics": {
+                "benford": benford,
+                "daily_timeline": daily_timeline,
+                "amount_histogram": amount_histogram,
+            },
             "alerts": alerts_list[:250],
             "models": model_metrics,
             "curves": model_curves,
@@ -663,6 +676,139 @@ def analyze_dataset_live(
         }
     finally:
         conn.close()
+
+
+def compute_benford_analysis(amounts: np.ndarray) -> dict[str, Any]:
+    """Forensic Benford's Law first-digit test (digits 1–9) with MAD conformity status."""
+    pos = amounts[np.isfinite(amounts) & (amounts >= 1.0)]
+    if len(pos) == 0:
+        return {"sample_size": 0, "mad": 0.0, "chi_square": 0.0, "conformity": "insufficient_data", "digits": []}
+    # Extract leading significant digit robustly using log10
+    scaled = pos / (10.0 ** np.floor(np.log10(pos)))
+    leading = np.clip(np.floor(scaled).astype(int), 1, 9)
+    counts = np.bincount(leading, minlength=10)[1:10]
+    total = float(len(leading))
+    obs = counts / total
+    exp = np.array([np.log10(1.0 + 1.0 / d) for d in range(1, 10)], dtype=np.float64)
+    mad = float(np.mean(np.abs(obs - exp)))
+    chi_sq = float(np.sum(((counts - total * exp) ** 2) / np.maximum(total * exp, 1e-9)))
+    # Nigrini (2012) MAD conformity thresholds for first-digit test
+    if mad <= 0.006:
+        conf = "close_conformity"
+    elif mad <= 0.012:
+        conf = "acceptable_conformity"
+    elif mad <= 0.015:
+        conf = "marginally_acceptable"
+    else:
+        conf = "nonconformity_suspicious"
+    digits = [
+        {
+            "digit": d,
+            "observed_pct": round(float(obs[d - 1] * 100.0), 2),
+            "expected_pct": round(float(exp[d - 1] * 100.0), 2),
+            "count": int(counts[d - 1]),
+        }
+        for d in range(1, 10)
+    ]
+    return {
+        "sample_size": int(total),
+        "mad": round(mad, 5),
+        "chi_square": round(chi_sq, 2),
+        "conformity": conf,
+        "digits": digits,
+    }
+
+
+def compute_daily_timeline(transactions_df: pd.DataFrame, risk_map: dict[str, float]) -> list[dict[str, Any]]:
+    """Aggregate daily transaction count, total volume, and high-risk (score >= 62) volume."""
+    if transactions_df.empty:
+        return []
+    df = transactions_df[["day_index", "src_account_id", "amount"]].copy()
+    df["is_high_risk"] = df["src_account_id"].map(lambda a: risk_map.get(a, 0.0) >= 62.0)
+    grp = df.groupby("day_index", as_index=False).agg(
+        tx_count=("amount", "count"),
+        total_volume=("amount", "sum"),
+        high_risk_volume=("amount", lambda s: float(s[df.loc[s.index, "is_high_risk"]].sum())),
+        high_risk_tx=("is_high_risk", "sum"),
+    )
+    return [
+        {
+            "day": int(r["day_index"]),
+            "tx_count": int(r["tx_count"]),
+            "total_volume": round(float(r["total_volume"]), 2),
+            "high_risk_volume": round(float(r["high_risk_volume"]), 2),
+            "high_risk_tx": int(r["high_risk_tx"]),
+        }
+        for _, r in grp.sort_values("day_index").iterrows()
+    ]
+
+
+def compute_amount_histogram(amounts: np.ndarray, reporting_threshold: float, n_bins: int = 16) -> list[dict[str, Any]]:
+    """Compute transaction amount histogram focused around the structuring/reporting band."""
+    upper = max(reporting_threshold * 1.4, 2000.0)
+    scoped = amounts[(amounts >= 0.0) & (amounts <= upper)]
+    if len(scoped) == 0:
+        return []
+    counts, edges = np.histogram(scoped, bins=n_bins, range=(0.0, upper))
+    out = []
+    for i, cnt in enumerate(counts):
+        lo, hi = float(edges[i]), float(edges[i + 1])
+        is_struct = (hi > 0.75 * reporting_threshold) and (lo < reporting_threshold)
+        out.append(
+            {
+                "label": f"${int(lo/1000)}k–${int(hi/1000)}k" if upper >= 4000 else f"${int(lo)}–${int(hi)}",
+                "lo": round(lo, 2),
+                "hi": round(hi, 2),
+                "count": int(cnt),
+                "is_structuring_band": bool(is_struct),
+            }
+        )
+    return out
+
+
+def summarize_detected_cycles(
+    cycles: list[tuple[str, ...]],
+    transactions_df: pd.DataFrame,
+) -> list[dict[str, Any]]:
+    """Annotate canonical directed round-trip cycles with leg volumes and duration."""
+    if not cycles or transactions_df.empty:
+        return []
+    edge_df = transactions_df[transactions_df["dst_account_id"].notna()]
+    if edge_df.empty:
+        return []
+    edge_agg = edge_df.groupby(["src_account_id", "dst_account_id"]).agg(
+        total_amt=("amount", "sum"),
+        min_ts=("timestamp", "min"),
+        max_ts=("timestamp", "max"),
+    )
+    out = []
+    for idx, cyc in enumerate(cycles, start=1):
+        k = len(cyc)
+        legs = [(cyc[i], cyc[(i + 1) % k]) for i in range(k)]
+        leg_amts = []
+        timestamps: list[str] = []
+        for u, v in legs:
+            if (u, v) in edge_agg.index:
+                rec = edge_agg.loc[(u, v)]
+                leg_amts.append(float(rec["total_amt"]))
+                timestamps.extend([str(rec["min_ts"]), str(rec["max_ts"])])
+        dur_h = 0.0
+        if timestamps:
+            dts = pd.to_datetime(timestamps, utc=True, errors="coerce").dropna()
+            if len(dts) >= 2:
+                dur_h = round(float((dts.max() - dts.min()).total_seconds() / 3600.0), 1)
+        out.append(
+            {
+                "cycle_id": f"CYC_{idx:03d}",
+                "hops": k,
+                "path": list(cyc) + [cyc[0]],
+                "total_volume_usd": round(sum(leg_amts), 2),
+                "min_leg_usd": round(min(leg_amts), 2) if leg_amts else 0.0,
+                "duration_hours": dur_h,
+            }
+        )
+    out.sort(key=lambda c: c["total_volume_usd"], reverse=True)
+    return out
 
 
 def _simple_layout(adj: np.ndarray, seed: int = 42, iters: int = 90) -> np.ndarray:

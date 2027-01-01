@@ -103,12 +103,14 @@
     <a class="badge" href="https://github.com/satnamsinghvohra20-art/FraudGraph-AI" target="_blank" rel="noopener">GitHub</a>
     <button class="btn" onclick="exportAlertsCSV()">Export CSV</button>
     <button class="btn" onclick="exportSARJSON()">Export SAR JSON</button>
+    <button class="btn" onclick="printSARReport()">Print SAR Report</button>
   </div>
 </header>
 
 <nav class="tabs">
   <button class="tab active" data-tab="upload">Upload Real CSV</button>
   <button class="tab" data-tab="graph">Network Graph</button>
+  <button class="tab" data-tab="forensics">Forensics &amp; Cycles</button>
   <button class="tab" data-tab="sql">Live SQL Console</button>
   <button class="tab" data-tab="scorer">Live Risk Scorer</button>
   <button class="tab" data-tab="sar">SAR Queue &amp; Triage</button>
@@ -192,6 +194,35 @@
     </div>
   </section>
 
+  <!-- TAB 2.5: FORENSICS & CYCLES -->
+  <section id="view-forensics" class="view">
+    <div class="curve-grid">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <h2 style="margin:0;border:none;padding:0;">Benford's Law First-Digit Test</h2>
+          <span class="pill" id="benford-badge">Loading...</span>
+        </div>
+        <canvas id="benford-canvas" class="chart"></canvas>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px;" id="benford-meta">Compares observed leading-digit frequencies (1–9) against theoretical Benford expectation log₁₀(1 + 1/d). Fabricated/round amounts elevate MAD above 0.015.</div>
+      </div>
+      <div class="card">
+        <h2>Structuring / Reporting-Threshold Histogram</h2>
+        <canvas id="hist-canvas" class="chart"></canvas>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px;">Amber/crimson bars highlight the 75%–100% structuring band right below the reporting threshold.</div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:14px;">
+      <h2>Daily Transaction Volume &amp; High-Risk Activity Timeline</h2>
+      <canvas id="timeline-canvas" class="chart"></canvas>
+    </div>
+    <div class="card">
+      <h2>Detected Directed Round-Trip Cycles (Layering Loops)</h2>
+      <div style="max-height:290px;overflow-y:auto;">
+        <table id="cycles-table"><thead><tr><th>Cycle ID</th><th>Hops</th><th>Directed Flow Path</th><th>Total Volume</th><th>Duration (h)</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+  </section>
+
   <!-- TAB 3: LIVE SQL CONSOLE -->
   <section id="view-sql" class="view">
     <div class="sql-grid">
@@ -204,9 +235,10 @@
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
           <h2 style="margin:0;border:none;padding:0;">Live Read-Only SQL Console (SQLite)</h2>
-          <div style="display:flex;gap:8px;align-items:center;">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             <span style="font-size:11px;color:var(--muted)" id="sql-db-lbl">DB: default</span>
-            <button class="btn primary" onclick="executeLiveSQL()">Run Query</button>
+            <button class="btn" onclick="explainLiveSQL()">Explain Plan</button>
+            <button class="btn primary" onclick="executeLiveSQL()">Run Query (Ctrl+Enter)</button>
           </div>
         </div>
         <textarea class="sql-editor" id="sql-editor">SELECT account_id, risk_score, risk_tier, detected_ring_id, total_volume_usd
@@ -331,14 +363,33 @@ const ALIASES = {
   is_fraud: ['is_fraud_tx','is_fraud','isfraud','fraud','label','class','target']
 };
 
+function esc(v) {
+  return String(v === null || v === undefined ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
 function triageKey() { return 'fg_triage_' + (STATE.dataset_id || 'baseline'); }
 function loadTriage() { try { return JSON.parse(localStorage.getItem(triageKey()) || '{}'); } catch { return {}; } }
 function setTriage(accId, status, note) {
   const map = loadTriage();
   map[accId] = { status, note: note || (map[accId]?.note || ''), updated: new Date().toISOString() };
   localStorage.setItem(triageKey(), JSON.stringify(map));
+  if (apiOnline) {
+    fetch('/api/v1/triage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ account_id: accId, status, note: map[accId].note, dataset_id: STATE.dataset_id || null }) }).catch(() => {});
+  }
   renderAlerts();
   if (selectedIdx !== null && STATE.nodes[selectedIdx]?.id === accId) inspectNode(selectedIdx);
+}
+async function syncServerTriage() {
+  try {
+    const url = '/api/v1/triage' + (STATE.dataset_id ? '?dataset_id=' + encodeURIComponent(STATE.dataset_id) : '');
+    const r = await fetch(url);
+    if (!r.ok) return;
+    const d = await r.json();
+    const merged = { ...loadTriage(), ...(d.decisions || {}) };
+    localStorage.setItem(triageKey(), JSON.stringify(merged));
+    renderAlerts();
+  } catch {}
 }
 
 // Tabs
@@ -350,6 +401,7 @@ document.querySelectorAll('.tab').forEach(btn => {
     document.getElementById('view-' + btn.dataset.tab).classList.add('active');
     if (btn.dataset.tab === 'graph') resizeGraph();
     if (btn.dataset.tab === 'benchmarks') drawCurves();
+    if (btn.dataset.tab === 'forensics') drawForensics();
     if (btn.dataset.tab === 'sql') refreshSchema();
   };
 });
@@ -372,7 +424,7 @@ function handleFile(file) {
     uploadedCsvText = String(ev.target.result || '');
     uploadedFileName = file.name;
     buildColumnMapper(uploadedCsvText);
-    document.getElementById('upload-status').innerHTML = `<div class="alert-box alert-ok">Loaded <b>${file.name}</b> (${(file.size/1024).toFixed(1)} KB). Confirm mapping and click <b>Run Live Fraud Analysis</b>.</div>`;
+    document.getElementById('upload-status').innerHTML = `<div class="alert-box alert-ok">Loaded <b>${esc(file.name)}</b> (${(file.size/1024).toFixed(1)} KB). Confirm mapping and click <b>Run Live Fraud Analysis</b>.</div>`;
   };
   reader.readAsText(file);
 }
@@ -384,8 +436,8 @@ function buildColumnMapper(csvText) {
   let html = '<div class="two-col" style="gap:8px;">';
   MAP_FIELDS.forEach(f => {
     const guess = cols.find(c => ALIASES[f].includes(c.toLowerCase())) || '';
-    const opts = ['<option value="">(auto / none)</option>', ...cols.map(c => `<option value="${c}" ${c===guess?'selected':''}>${c}</option>`)].join('');
-    html += `<div class="field" style="margin:0"><label style="font-size:11px;color:var(--muted)">${f}</label><select id="map-${f}" style="width:100%">${opts}</select></div>`;
+    const opts = ['<option value="">(auto / none)</option>', ...cols.map(c => `<option value="${esc(c)}" ${c===guess?'selected':''}>${esc(c)}</option>`)].join('');
+    html += `<div class="field" style="margin:0"><label style="font-size:11px;color:var(--muted)">${esc(f)}</label><select id="map-${f}" style="width:100%">${opts}</select></div>`;
   });
   html += '</div>';
   box.innerHTML = html;
@@ -429,10 +481,11 @@ async function runRealAnalysis() {
     };
     hydrateAllViews();
     refreshSchema();
+    drawForensics();
     document.getElementById('analyze-summary').innerHTML =
-      `<div class="alert-box alert-ok"><b>Live Analysis Complete in ${ms} ms!</b><br/>Mode: <b>${data.mode}</b> &middot; Accounts: <b>${data.summary.num_accounts}</b> &middot; Tx: <b>${data.summary.num_transactions}</b><br/>Rings Found: <b>${data.summary.detected_candidate_rings}</b> &middot; DFS Cycles: <b>${data.summary.dfs_directed_cycles}</b> &middot; Critical Alerts: <b>${data.summary.critical_alerts}</b><br/>All tabs (Network Graph, Live SQL Console, SAR Queue, Benchmarks) now reflect <b>your uploaded data</b>.</div>`;
+      `<div class="alert-box alert-ok"><b>Live Analysis Complete in ${ms} ms!</b><br/>Mode: <b>${esc(data.mode)}</b> &middot; Accounts: <b>${data.summary.num_accounts}</b> &middot; Tx: <b>${data.summary.num_transactions}</b><br/>Rings Found: <b>${data.summary.detected_candidate_rings}</b> &middot; DFS Cycles: <b>${data.summary.dfs_directed_cycles}</b> &middot; Critical Alerts: <b>${data.summary.critical_alerts}</b><br/>Benford MAD: <b>${data.forensics?.benford?.mad ?? 'N/A'}</b> (${esc(data.forensics?.benford?.conformity || '')})<br/>All tabs now reflect <b>your uploaded data</b>.</div>`;
   } catch (err) {
-    document.getElementById('analyze-summary').innerHTML = `<div class="alert-box alert-err">Analysis failed: ${err.message}</div>`;
+    document.getElementById('analyze-summary').innerHTML = `<div class="alert-box alert-err">Analysis failed: ${esc(err.message)}</div>`;
   } finally {
     btn.disabled = false; btn.textContent = 'Run Live Fraud Analysis (SQL + Graph + ML)';
   }
@@ -445,6 +498,8 @@ function resetBaseline() {
   document.getElementById('upload-status').innerHTML = '<div class="alert-box alert-ok">Reset to baseline warehouse.</div>';
   hydrateAllViews();
   refreshSchema();
+  loadForensics();
+  syncServerTriage();
 }
 
 // --- GRAPH EXPLORER ---
@@ -508,20 +563,33 @@ function inspectNode(idx) {
   const n = STATE.nodes[idx]; if (!n) return;
   const tr = loadTriage()[n.id] || { status: 'OPEN', note: '' };
   document.getElementById('panel-title').textContent = n.id + ' (' + n.risk + '/100)';
-  const pills = (n.reasons || []).map(r => `<span class="pill">${r}</span>`).join('') || '<span class="pill">NORMAL</span>';
+  const pills = (n.reasons || []).map(r => `<span class="pill">${esc(r)}</span>`).join('') || '<span class="pill">NORMAL</span>';
+  const safeIdAttr = esc(n.id);
   document.getElementById('node-detail').innerHTML =
-    `<div style="margin-bottom:8px;color:#e2e8f0"><span class="pill tier-${n.tier}">${n.tier}</span> <span class="pill status-${tr.status}">${tr.status}</span><br/>Ring: <b>${n.ring || 'N/A'}</b> &middot; Vol: <b>$${Math.round(n.vol).toLocaleString()}</b></div>`
+    `<div style="margin-bottom:8px;color:#e2e8f0"><span class="pill tier-${esc(n.tier)}">${esc(n.tier)}</span> <span class="pill status-${esc(tr.status)}">${esc(tr.status)}</span><br/>Ring: <b>${esc(n.ring || 'N/A')}</b> &middot; Vol: <b>$${Math.round(n.vol).toLocaleString()}</b></div>`
     + barHTML('GraphSAGE / Diffusion', n.gnn, '#22c55e')
     + barHTML('Graph GBDT', n.gbdt, '#f59e0b')
     + barHTML('Unsupervised Graph', n.unsup, '#a855f7')
     + barHTML('SQL Typology Score', n.sql, '#38bdf8')
     + `<div style="margin-top:8px"><div style="font-size:11px;color:#94a3b8;margin-bottom:4px">Reason Codes</div>${pills}</div>`
-    + `<div style="margin-top:10px;border-top:1px solid var(--border);padding-top:8px"><div style="font-size:11px;color:#94a3b8;margin-bottom:5px">Analyst Triage Decision</div>`
-    + `<div style="display:flex;gap:4px;flex-wrap:wrap">`
-    + `<button class="btn" onclick="setTriage('${n.id}','CONFIRMED_FRAUD')">Fraud</button>`
-    + `<button class="btn" onclick="setTriage('${n.id}','ESCALATED_SAR')">Escalate SAR</button>`
-    + `<button class="btn" onclick="setTriage('${n.id}','FALSE_POSITIVE')">False Pos</button>`
-    + `</div></div>`;
+    + `<div style="margin-top:10px;border-top:1px solid var(--border);padding-top:8px"><div style="font-size:11px;color:#94a3b8;margin-bottom:5px">Analyst Triage &amp; Drilldown</div>`
+    + `<div style="display:flex;gap:4px;flex-wrap:wrap" id="triage-btns">`
+    + `<button class="btn" data-act="CONFIRMED_FRAUD">Fraud</button>`
+    + `<button class="btn" data-act="ESCALATED_SAR">Escalate SAR</button>`
+    + `<button class="btn" data-act="FALSE_POSITIVE">False Pos</button>`
+    + `<button class="btn" id="btn-live-tx">Live Transactions</button>`
+    + `</div><div id="live-tx-box" style="margin-top:8px;font-size:11px;color:var(--muted)"></div></div>`;
+  document.querySelectorAll('#triage-btns [data-act]').forEach(b => b.onclick = () => setTriage(n.id, b.dataset.act));
+  document.getElementById('btn-live-tx').onclick = async () => {
+    const box = document.getElementById('live-tx-box');
+    box.textContent = 'Loading transactions from SQLite...';
+    try {
+      const u = '/api/v1/accounts/' + encodeURIComponent(n.id) + (STATE.dataset_id ? '?dataset_id=' + encodeURIComponent(STATE.dataset_id) : '');
+      const r = await fetch(u); const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
+      box.innerHTML = (d.recent_transactions || []).slice(0, 6).map(t => `<div style="border-bottom:1px solid var(--border);padding:3px 0"><b>${esc(t.tx_type)}</b> $${Number(t.amount).toLocaleString()} &middot; ${esc(t.src_account_id)} &rarr; ${esc(t.dst_account_id || t.merchant_id || 'EXT')}</div>`).join('') || 'No transactions found.';
+    } catch (err) { box.innerHTML = `<span style="color:#fda4af">${esc(err.message)}</span>`; }
+  };
   drawGraph();
 }
 
@@ -532,7 +600,7 @@ canvas.addEventListener('mousemove', e => {
   if (dragging) { panX += e.clientX - lastX; panY += e.clientY - lastY; lastX = e.clientX; lastY = e.clientY; drawGraph(); return; }
   let hit = null, bestD = 14;
   STATE.nodes.forEach(n => { const [x,y] = worldToScreen(n.x,n.y); const d = Math.hypot(mx-x,my-y); if (d<bestD){bestD=d;hit=n;} });
-  if (hit) { tip.style.display='block'; tip.style.left=(mx+14)+'px'; tip.style.top=(my+12)+'px'; tip.innerHTML=`<b>${hit.id}</b> &middot; ${hit.risk}/100<br/>${hit.tier} &middot; Ring: ${hit.ring||'N/A'}`; }
+  if (hit) { tip.style.display='block'; tip.style.left=(mx+14)+'px'; tip.style.top=(my+12)+'px'; tip.innerHTML=`<b>${esc(hit.id)}</b> &middot; ${hit.risk}/100<br/>${esc(hit.tier)} &middot; Ring: ${esc(hit.ring||'N/A')}`; }
   else tip.style.display='none';
 });
 canvas.addEventListener('wheel', e => { e.preventDefault(); scale = Math.max(0.45, Math.min(4.2, scale * (e.deltaY < 0 ? 1.12 : 0.89))); drawGraph(); });
@@ -564,6 +632,26 @@ async function refreshSchema() {
   }
 }
 
+document.getElementById('sql-editor').addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); executeLiveSQL(); }
+});
+async function explainLiveSQL() {
+  const q = document.getElementById('sql-editor').value;
+  const st = document.getElementById('sql-status');
+  const thead = document.querySelector('#sql-results thead');
+  const tbody = document.querySelector('#sql-results tbody');
+  try {
+    const r = await fetch('/api/v1/sql/explain', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: q, dataset_id: STATE.dataset_id || null, csv_text: STATE.dataset_id ? uploadedCsvText : null }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
+    st.innerHTML = `<span style="color:#7dd3fc">&#10003; SQLite Query Plan (<code>${esc(d.database)}</code>)</span>`;
+    const cols = Object.keys(d.plan[0] || { detail: '' });
+    thead.innerHTML = '<tr>' + cols.map(c => `<th>${esc(c)}</th>`).join('') + '</tr>';
+    tbody.innerHTML = d.plan.map(row => '<tr>' + cols.map(c => `<td>${esc(row[c])}</td>`).join('') + '</tr>').join('');
+  } catch (err) {
+    st.innerHTML = `<span style="color:#fda4af">&#10007; ${esc(err.message)}</span>`;
+  }
+}
 async function executeLiveSQL() {
   const q = document.getElementById('sql-editor').value;
   const st = document.getElementById('sql-status');
@@ -577,12 +665,12 @@ async function executeLiveSQL() {
     const d = await r.json();
     if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
     const ms = Math.round(performance.now() - t0);
-    st.innerHTML = `<span style="color:#86efac">&#10003; Returned <b>${d.row_count}</b> rows in <b>${ms} ms</b> from SQLite (<code>${d.database}</code>)</span>`;
+    st.innerHTML = `<span style="color:#86efac">&#10003; Returned <b>${d.row_count}</b> rows in <b>${ms} ms</b> from SQLite (<code>${esc(d.database)}</code>)</span>`;
     if (!d.rows.length) { thead.innerHTML = ''; tbody.innerHTML = '<tr><td>Query returned 0 rows.</td></tr>'; return; }
-    thead.innerHTML = '<tr>' + d.columns.map(c => `<th>${c}</th>`).join('') + '</tr>';
-    tbody.innerHTML = d.rows.map(row => '<tr>' + d.columns.map(c => `<td>${row[c]===null?'':String(row[c])}</td>`).join('') + '</tr>').join('');
+    thead.innerHTML = '<tr>' + d.columns.map(c => `<th>${esc(c)}</th>`).join('') + '</tr>';
+    tbody.innerHTML = d.rows.map(row => '<tr>' + d.columns.map(c => `<td>${esc(row[c])}</td>`).join('') + '</tr>').join('');
   } catch (err) {
-    st.innerHTML = `<span style="color:#fda4af">&#10007; ${err.message}</span>`;
+    st.innerHTML = `<span style="color:#fda4af">&#10007; ${esc(err.message)}</span>`;
   }
 }
 
@@ -689,7 +777,7 @@ function renderAlerts() {
   const rows = (STATE.alerts || []).filter(a => (!tier || a.tier===tier) && (!q || a.account_id.toLowerCase().includes(q) || a.ring.toLowerCase().includes(q) || a.reasons.join(' ').toLowerCase().includes(q)));
   document.querySelector('#alerts-table tbody').innerHTML = rows.slice(0, 120).map(a => {
     const st = triage[a.account_id]?.status || 'OPEN';
-    return `<tr><td><b>${a.account_id}</b></td><td>${a.ring||'-'}</td><td><b>${a.risk.toFixed(1)}</b></td><td><span class="pill tier-${a.tier}">${a.tier}</span></td><td><span class="pill status-${st}">${st}</span></td><td>${a.gnn}%</td><td>${a.gbdt}%</td><td>${a.unsup}%</td><td>${a.sql}%</td><td>$${Math.round(a.vol).toLocaleString()}</td><td>${a.reasons.slice(0,2).map(r=>`<span class="pill">${r}</span>`).join('')}</td></tr>`;
+    return `<tr><td><b>${esc(a.account_id)}</b></td><td>${esc(a.ring||'-')}</td><td><b>${a.risk.toFixed(1)}</b></td><td><span class="pill tier-${esc(a.tier)}">${esc(a.tier)}</span></td><td><span class="pill status-${esc(st)}">${esc(st)}</span></td><td>${a.gnn}%</td><td>${a.gbdt}%</td><td>${a.unsup}%</td><td>${a.sql}%</td><td>$${Math.round(a.vol).toLocaleString()}</td><td>${a.reasons.slice(0,2).map(r=>`<span class="pill">${esc(r)}</span>`).join('')}</td></tr>`;
   }).join('');
 }
 
@@ -754,6 +842,97 @@ function exportAlertsCSV() {
 }
 function exportSARJSON() { download('fraudgraph_sar_packets.json', JSON.stringify({ dataset: STATE.dataset_label, triage: loadTriage(), rings: STATE.rings }, null, 2), 'application/json'); }
 
+function drawForensics() {
+  const f = STATE.forensics || {};
+  // 1. Benford's Law chart
+  const b = f.benford || { digits: [] };
+  const bBadge = document.getElementById('benford-badge');
+  if (bBadge && b.conformity) {
+    bBadge.textContent = `MAD ${b.mad} · ${b.conformity.replace(/_/g,' ')}`;
+    bBadge.className = 'pill ' + (b.mad <= 0.012 ? 'status-FALSE_POSITIVE' : 'tier-CRITICAL');
+  }
+  const bv = document.getElementById('benford-canvas');
+  if (bv && bv.clientWidth && b.digits.length) {
+    const c = bv.getContext('2d'); bv.width = bv.clientWidth * window.devicePixelRatio; bv.height = 270 * window.devicePixelRatio;
+    c.setTransform(window.devicePixelRatio,0,0,window.devicePixelRatio,0,0);
+    const w = bv.clientWidth, h = 270, pad = 34, maxP = Math.max(...b.digits.map(d => Math.max(d.observed_pct, d.expected_pct)), 32);
+    c.clearRect(0,0,w,h);
+    const slot = (w - pad - 16) / 9;
+    b.digits.forEach((d, i) => {
+      const x0 = pad + i * slot + 4;
+      const bw = Math.max(6, slot * 0.36);
+      const ho = (d.observed_pct / maxP) * (h - pad - 24);
+      const he = (d.expected_pct / maxP) * (h - pad - 24);
+      c.fillStyle = '#38bdf8'; c.fillRect(x0, h - pad - ho, bw, ho);
+      c.fillStyle = '#f43f5e'; c.fillRect(x0 + bw + 2, h - pad - he, bw, he);
+      c.fillStyle = '#94a3b8'; c.font = '11px system-ui'; c.fillText(String(d.digit), x0 + bw - 2, h - 14);
+    });
+    c.fillStyle = '#38bdf8'; c.fillRect(w - 150, 12, 9, 9); c.fillStyle = '#cbd5e1'; c.fillText('Observed %', w - 136, 20);
+    c.fillStyle = '#f43f5e'; c.fillRect(w - 150, 26, 9, 9); c.fillStyle = '#cbd5e1'; c.fillText('Benford %', w - 136, 34);
+  }
+  // 2. Amount Histogram
+  const hist = f.amount_histogram || [];
+  const hv = document.getElementById('hist-canvas');
+  if (hv && hv.clientWidth && hist.length) {
+    const c = hv.getContext('2d'); hv.width = hv.clientWidth * window.devicePixelRatio; hv.height = 270 * window.devicePixelRatio;
+    c.setTransform(window.devicePixelRatio,0,0,window.devicePixelRatio,0,0);
+    const w = hv.clientWidth, h = 270, pad = 34, maxC = Math.max(...hist.map(x => x.count), 1);
+    c.clearRect(0,0,w,h);
+    const slot = (w - pad - 14) / hist.length;
+    hist.forEach((bkt, i) => {
+      const x0 = pad + i * slot + 2;
+      const bh = (bkt.count / maxC) * (h - pad - 24);
+      c.fillStyle = bkt.is_structuring_band ? '#f43f5e' : '#334155';
+      c.fillRect(x0, h - pad - bh, Math.max(3, slot - 4), bh);
+      if (i % 3 === 0) { c.fillStyle = '#94a3b8'; c.font = '10px system-ui'; c.fillText(bkt.label, x0, h - 12); }
+    });
+  }
+  // 3. Daily Timeline
+  const tl = f.daily_timeline || [];
+  const tv = document.getElementById('timeline-canvas');
+  if (tv && tv.clientWidth && tl.length) {
+    const c = tv.getContext('2d'); tv.width = tv.clientWidth * window.devicePixelRatio; tv.height = 270 * window.devicePixelRatio;
+    c.setTransform(window.devicePixelRatio,0,0,window.devicePixelRatio,0,0);
+    const w = tv.clientWidth, h = 270, pad = 42, maxV = Math.max(...tl.map(x => x.total_volume), 1);
+    c.clearRect(0,0,w,h);
+    const slot = (w - pad - 16) / tl.length;
+    tl.forEach((d, i) => {
+      const x0 = pad + i * slot + 2, bw = Math.max(3, slot - 4);
+      const ht = (d.total_volume / maxV) * (h - pad - 24);
+      const hh = (d.high_risk_volume / maxV) * (h - pad - 24);
+      c.fillStyle = '#334155'; c.fillRect(x0, h - pad - ht, bw, ht);
+      c.fillStyle = '#f43f5e'; c.fillRect(x0, h - pad - hh, bw, hh);
+      if (i % Math.max(1, Math.floor(tl.length / 10)) === 0) { c.fillStyle = '#94a3b8'; c.font = '10px system-ui'; c.fillText('D'+d.day, x0, h - 12); }
+    });
+    c.fillStyle = '#cbd5e1'; c.font = '11px system-ui'; c.fillText('Gray: Total Vol · Red: High-Risk (≥62)', pad, 18);
+  }
+  // 4. Detected Cycles Table
+  const cycs = STATE.cycles || [];
+  document.querySelector('#cycles-table tbody').innerHTML = cycs.length
+    ? cycs.map(cy => `<tr><td><b>${esc(cy.cycle_id)}</b></td><td>${cy.hops}</td><td style="font-family:monospace;font-size:11px">${cy.path.map(esc).join(' &rarr; ')}</td><td>$${Math.round(cy.total_volume_usd).toLocaleString()}</td><td>${cy.duration_hours}</td></tr>`).join('')
+    : '<tr><td colspan="5" style="color:var(--muted)">No 3–5 hop directed round-trip cycles detected.</td></tr>';
+}
+
+function printSARReport() {
+  const s = STATE.summary || {}, tr = loadTriage();
+  const topAlerts = (STATE.alerts || []).slice(0, 15).map(a => `<tr><td>${esc(a.account_id)}</td><td>${esc(a.ring||'-')}</td><td>${a.risk.toFixed(1)}</td><td>${esc(a.tier)}</td><td>${esc(tr[a.account_id]?.status||'OPEN')}</td><td>$${Math.round(a.vol).toLocaleString()}</td><td>${esc(a.reasons.join(', '))}</td></tr>`).join('');
+  const win = window.open('', '_blank');
+  if (!win) return;
+  win.document.write(`<html><head><title>FraudGraph AI SAR Report</title><style>body{font-family:system-ui,sans-serif;padding:24px;color:#0f172a}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #cbd5e1;padding:6px;text-align:left}th{background:#f1f5f9}</style></head><body><h1>FraudGraph AI — SAR Case Report</h1><p><b>Dataset:</b> ${esc(STATE.dataset_label)} &middot; <b>Generated:</b> ${new Date().toISOString()}</p><p><b>Accounts:</b> ${s.num_accounts} &middot; <b>Transactions:</b> ${s.num_transactions} &middot; <b>Rings:</b> ${s.detected_candidate_rings} &middot; <b>Benford MAD:</b> ${STATE.forensics?.benford?.mad ?? 'N/A'} (${esc(STATE.forensics?.benford?.conformity || '')})</p><h2>Priority Alerts</h2><table><thead><tr><th>Account</th><th>Ring</th><th>Risk</th><th>Tier</th><th>Triage</th><th>Volume</th><th>Reason Codes</th></tr></thead><tbody>${topAlerts}</tbody></table></body></html>`);
+  win.document.close(); win.print();
+}
+
+async function loadForensics() {
+  try {
+    const url = '/api/v1/forensics' + (STATE.dataset_id ? '?dataset_id=' + encodeURIComponent(STATE.dataset_id) : '');
+    const r = await fetch(url); if (!r.ok) return;
+    const d = await r.json();
+    STATE.forensics = { benford: d.benford, daily_timeline: d.daily_timeline, amount_histogram: d.amount_histogram };
+    STATE.cycles = d.cycles || [];
+    drawForensics();
+  } catch {}
+}
+
 // Health check & boot
 fetch('/health').then(r => r.ok ? r.json() : null).then(d => {
   if (d && d.status === 'ok') {
@@ -763,6 +942,8 @@ fetch('/health').then(r => r.ok ? r.json() : null).then(d => {
     b.textContent = '● Live API v' + d.version + ' (' + d.runtime + ')';
     document.getElementById('kpi-eng-sub').textContent = 'Python ' + d.python + ' · SQLite ' + d.sqlite;
     refreshSchema();
+    loadForensics();
+    syncServerTriage();
   }
 }).catch(() => {
   document.getElementById('mode-badge').textContent = '● Offline Snapshot';

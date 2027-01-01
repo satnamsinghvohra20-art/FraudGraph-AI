@@ -152,3 +152,20 @@ def score_transaction_event(req: TransactionScoreRequest) -> dict[str, Any]:
         },
         "reason_codes": reason_codes,
     }
+
+
+def score_transaction_batch(events: list[TransactionScoreRequest]) -> dict[str, Any]:
+    """Score a batch of candidate transaction events and summarize tier distribution."""
+    if len(events) > 500:
+        raise ValueError("Batch size limit is 500 events per request.")
+    results = [score_transaction_event(ev) for ev in events]
+    tier_counts = {"CRITICAL": 0, "HIGH": 0, "MEDIUM": 0, "LOW": 0}
+    for r in results:
+        tier_counts[r["risk_tier"]] += 1
+    avg_score = round(sum(r["risk_score"] for r in results) / max(len(results), 1), 2)
+    return {
+        "count": len(results),
+        "avg_risk_score": avg_score,
+        "tier_counts": tier_counts,
+        "results": results,
+    }

@@ -15,9 +15,12 @@ from fraudgraph import api
 from fraudgraph.analyzer import (
     analyze_dataset_live,
     build_default_warehouse_csv,
+    compute_benford_analysis,
     ingest_csv_to_dataset,
 )
-from fraudgraph.database import connect, execute_safe_sql, init_schema, load_dataset
+from fraudgraph.database import connect, execute_safe_sql, explain_safe_sql, init_schema, load_dataset
+from fraudgraph.scoring import TransactionScoreRequest
+import numpy as np
 
 
 class TestRealAnalyzerAndSQL(unittest.TestCase):
@@ -81,6 +84,67 @@ class TestRealAnalyzerAndSQL(unittest.TestCase):
             ):
                 with self.assertRaises(ValueError, msg=f"Should have blocked SQL: {bad}"):
                     execute_safe_sql(conn, bad)
+        finally:
+            conn.close()
+
+    def test_benford_forensics_batch_scoring_explain_and_triage(self) -> None:
+        # Log-uniform spans match Benford's Law; uniform [8000, 9900] violates it dramatically!
+        rng = np.random.default_rng(123)
+        benford_vals = 10.0 ** rng.uniform(1.0, 5.0, size=2000)
+        b_good = compute_benford_analysis(benford_vals)
+        self.assertLess(b_good["mad"], 0.015)
+
+        fake_vals = rng.uniform(8000.0, 9900.0, size=500)
+        b_bad = compute_benford_analysis(fake_vals)
+        self.assertEqual(b_bad["conformity"], "nonconformity_suspicious")
+        self.assertGreater(b_bad["mad"], 0.05)
+
+        # Batch scoring API
+        batch = api.score_batch(
+            api.BatchScoreRequest(
+                events=[
+                    TransactionScoreRequest(amount=45.0, tx_type="card", hour_of_day=13),
+                    TransactionScoreRequest(
+                        amount=9200.0, tx_type="cashout", hour_of_day=2, is_international=True,
+                        in_directed_cycle=True, device_is_emulator=True, device_shared_accounts=5, neighbor_avg_risk=0.85,
+                    ),
+                ]
+            )
+        )
+        self.assertEqual(batch["count"], 2)
+        self.assertEqual(batch["tier_counts"]["LOW"], 1)
+        self.assertEqual(batch["tier_counts"]["CRITICAL"], 1)
+
+        # Upload CSV + forensics + EXPLAIN QUERY PLAN + triage CRUD
+        csv_text = build_default_warehouse_csv()
+        res = api.analyze_csv(api.AnalyzeRequest(csv_text=csv_text, reporting_threshold=10000.0))
+        ds_id = res["dataset_id"]
+        self.assertIn("benford", res["forensics"])
+        self.assertIn("cycles", res)
+        self.assertGreater(len(res["forensics"]["daily_timeline"]), 0)
+
+        plan = api.explain_live_sql(
+            api.LiveSQLRequest(query="SELECT * FROM transactions WHERE src_account_id = 'ACC_00001'", dataset_id=ds_id)
+        )
+        self.assertGreater(len(plan["plan"]), 0)
+
+        saved = api.save_triage_decision(
+            api.TriageDecisionRequest(account_id=res["alerts"][0]["account_id"], status="ESCALATED_SAR", note="Cycle verified", dataset_id=ds_id)
+        )
+        self.assertEqual(saved["status"], "ESCALATED_SAR")
+        fetched = api.list_triage_decisions(dataset_id=ds_id)
+        self.assertEqual(fetched["decisions"][res["alerts"][0]["account_id"]]["status"], "ESCALATED_SAR")
+
+        forensics = api.get_forensics(dataset_id=ds_id)
+        self.assertIn("digits", forensics["benford"])
+        self.assertEqual(len(forensics["benford"]["digits"]), 9)
+
+        # Ensure explain_safe_sql rejects write statements too
+        conn = connect(":memory:")
+        try:
+            init_schema(conn)
+            with self.assertRaises(ValueError):
+                explain_safe_sql(conn, "DELETE FROM accounts")
         finally:
             conn.close()
 

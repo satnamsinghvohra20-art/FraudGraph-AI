@@ -272,6 +272,27 @@ def execute_safe_sql(
         conn.execute("PRAGMA query_only = OFF;")
 
 
+def explain_safe_sql(
+    conn: sqlite3.Connection,
+    sql_query: str,
+    params: dict[str, Any] | None = None,
+) -> list[dict[str, Any]]:
+    """Return SQLite EXPLAIN QUERY PLAN rows for a validated read-only SELECT/WITH query."""
+    cleaned = sql_query.strip()
+    if cleaned.endswith(";"):
+        cleaned = cleaned[:-1].strip()
+    # Reuse strict validation via no-op check
+    no_comments = re.sub(r"--[^\n]*", " ", cleaned)
+    no_comments = re.sub(r"/\*.*?\*/", " ", no_comments, flags=re.DOTALL).strip()
+    if not cleaned or ";" in cleaned or not re.match(r"^(SELECT|WITH)\b", no_comments, flags=re.IGNORECASE):
+        raise ValueError("Only a single read-only SELECT or WITH query can be explained.")
+    if _FORBIDDEN_SQL_RE.search(no_comments):
+        raise ValueError("Query contains a disallowed write or administrative SQL keyword.")
+    cur = conn.execute(f"EXPLAIN QUERY PLAN {cleaned}", params or {})
+    cols = [d[0] for d in (cur.description or [])]
+    return [{cols[i]: r[i] for i in range(len(cols))} for r in cur.fetchall()]
+
+
 def get_database_schema_summary(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     """Return table/view names, columns, and row counts for the live SQL console."""
     objects = conn.execute(
